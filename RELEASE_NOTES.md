@@ -5,6 +5,15 @@ is not a published release. Preserve previous entries when adding new versions.
 
 ## Unreleased
 
+### Lost Reason on Create Lead
+
+#### Fixed
+
+- Create Lead no longer fails with "Please specify a reason for losing the lead" with no field to answer it: the Lost
+  Reason (and its notes for "Other") now appear in the form once a Lost status such as Unqualified or Junk is chosen, and
+  the reason is required then. Applied on migrate to the "CRM Lead-Quick Entry" layout; unchanged once in place.
+- Not verified in the browser yet.
+
 ### Ask Aura AI in the CRM, own app icon
 
 #### Changed
