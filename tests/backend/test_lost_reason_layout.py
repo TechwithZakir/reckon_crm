@@ -1,6 +1,10 @@
+import sys
+import types
 import unittest
 
-from reckon_crm.install import LOST_FIELDS, with_lost_reason
+sys.modules.setdefault("frappe", types.ModuleType("frappe"))  # the layout rule needs no site
+
+from reckon_crm.install import LOST_FIELDS, with_lost_reason  # noqa: E402
 
 BASE = [{"name": "lead_section", "columns": [{"name": "c", "fields": ["status"]}]}]
 
