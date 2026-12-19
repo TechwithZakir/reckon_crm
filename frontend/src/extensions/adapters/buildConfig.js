@@ -68,6 +68,8 @@ export async function createBuildConfig({ crmFrontend, appRoot, outDir, base }) 
         { find: /^leaflet$/, replacement: leaflet },
         { find: '@', replacement: path.join(crmFrontend, 'src') },
         { find: '@reckon', replacement: path.join(appRoot, 'frontend/src') },
+        // ahead of '@framework/ui': the island lives outside ui/src (mirrors crm/frontend/vite.config.js)
+        { find: '@framework/ui/island', replacement: path.resolve(crmFrontend, '../../frappe/ui/island') },
         { find: '@framework/ui', replacement: path.resolve(crmFrontend, '../../frappe/ui/src') },
       ],
       dedupe: ['vue', 'vue-router', 'frappe-ui', 'dompurify', '@tiptap/core', '@tiptap/pm',
