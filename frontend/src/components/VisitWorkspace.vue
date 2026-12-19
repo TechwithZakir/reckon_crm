@@ -15,7 +15,10 @@
 </template>
 <script setup>
 import { nextTick, ref, watch } from 'vue'
-import { Button, FormControl, ListView, ListHeader, ListHeaderItem, ListRowItem } from 'frappe-ui'
+import { Button, FormControl } from 'frappe-ui'
+// frappe-ui moved the ListView family out of its root entry (#985); crm's own
+// components import it from the same place.
+import { ListView, ListHeader, ListHeaderItem, ListRowItem } from 'frappe-ui/experimental'
 import ListRows from '@/components/ListViews/ListRows.vue'
 import VisitSchedule from './VisitSchedule.vue'; import VisitDetail from './VisitDetail.vue'; import { api } from '../services/api.js'; import './visits.css'
 const props = defineProps({ doctype: String, docname: String })

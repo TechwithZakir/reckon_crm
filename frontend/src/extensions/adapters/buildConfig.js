@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
 import { reckonAdapterPlugin } from './vitePlugin.js'
 import { hostPackageLoader } from './hostPackages.js'
 
@@ -29,6 +30,19 @@ export async function createBuildConfig({ crmFrontend, appRoot, outDir, base }) 
   } catch {
     throw new Error('CRM frontend dependency leaflet is missing. Run yarn install in apps/crm, then rebuild Reckon CRM.')
   }
+  // Two resolvers that belong to the CRM frontend, used rather than copied so this build
+  // resolves exactly what CRM's own vite.config.js does:
+  // - whatsappUISource: `@whatsapp/ui` is CRM's optional dependency and CRM always builds
+  //   its WhatsApp screens; the resolver finds a sibling apps/whatsapp checkout, or clones
+  //   and caches the release CRM pins. Duplicating it here would pin a second version.
+  // - frameworkUIExportAliases: aliasing `@framework/ui` to a folder bypasses that
+  //   package's `exports` map, so its exact subpaths need their own aliases or an import
+  //   of `@framework/ui/FormLayout` looks for a file that is not there.
+  const [{ whatsappUISource }, { frameworkUIExportAliases }] = await Promise.all([
+    import(pathToFileURL(path.join(crmFrontend, 'whatsapp-ui.js')).href),
+    import(pathToFileURL(path.join(crmFrontend, 'framework-ui.js')).href),
+  ])
+
   const loadTailwindConfig = requireCRM('tailwindcss/loadConfig')
   const tailwindConfig = loadTailwindConfig(path.join(crmFrontend, 'tailwind.config.js'))
   const content = tailwindConfig.content.map((glob) => path.resolve(crmFrontend, glob).replaceAll('\\', '/'))
@@ -68,12 +82,29 @@ export async function createBuildConfig({ crmFrontend, appRoot, outDir, base }) 
         { find: /^leaflet$/, replacement: leaflet },
         { find: '@', replacement: path.join(crmFrontend, 'src') },
         { find: '@reckon', replacement: path.join(appRoot, 'frontend/src') },
+        // ahead of '@framework/ui': the exact subpaths its package.json exports
+        ...frameworkUIExportAliases(),
+        // point at the package src dir (not index.ts) so subpath imports like
+        // `@whatsapp/ui/components/Messages` resolve to a real file
+        { find: '@whatsapp/ui', replacement: whatsappUISource() },
         // ahead of '@framework/ui': the island lives outside ui/src (mirrors crm/frontend/vite.config.js)
         { find: '@framework/ui/island', replacement: path.resolve(crmFrontend, '../../frappe/ui/island') },
         { find: '@framework/ui', replacement: path.resolve(crmFrontend, '../../frappe/ui/src') },
       ],
-      dedupe: ['vue', 'vue-router', 'frappe-ui', 'dompurify', '@tiptap/core', '@tiptap/pm',
-        '@tiptap/vue-3', 'prosemirror-model', 'prosemirror-state', 'prosemirror-view', 'prosemirror-transform'],
+      // CRM's own list, mirrored: @framework/ui and @whatsapp/ui are aliased to folders
+      // outside this build root, and a bench build never installs apps/frappe/ui/node_modules,
+      // so their direct dependencies have to resolve to the CRM frontend's single copy.
+      // reka-ui and the editor packages must not be duplicated either: reka-ui passes state
+      // through provide/inject, and two copies of prosemirror-model throw on mention insert.
+      dedupe: [
+        'vue', 'vue-router', 'frappe-ui', 'reka-ui', '@vueuse/core', 'dompurify',
+        'cropperjs', 'leaflet', 'leaflet-draw', 'leaflet.locatecontrol', 'jsbarcode',
+        'vuedraggable', '@tiptap/core', '@tiptap/pm', '@tiptap/vue-3',
+        'prosemirror-model', 'prosemirror-state', 'prosemirror-view', 'prosemirror-transform',
+        '@codemirror/state', '@codemirror/view', '@codemirror/autocomplete',
+        '@codemirror/commands', '@codemirror/language', '@codemirror/search',
+        'marked', 'lowlight',
+      ],
     },
     css: { postcss: { plugins: [tailwindcss({ ...tailwindConfig, content }), autoprefixer()] } },
     build: {
