@@ -188,8 +188,8 @@
 			// `.form-section` and are often hidden, so they are skipped.
 			const $layout = $(frm.layout.wrapper);
 			const tabs = frm.layout.tabs || [];
-			const home = tabs.find((t) => t.df && t.df.fieldname === "__details") || tabs[0];
-			const firstTab = home && home.wrapper;
+			const home = visitsTab(frm.layout) || tabs[0];
+			const firstTab = home && ($(home.wrapper).find(".reckon-crm-visits-home")[0] || home.wrapper);
 			const $first = $layout.find(".form-page .form-section").not(".form-dashboard-section").first();
 			if (firstTab) $(firstTab).prepend($panel);
 			else if ($first.length) $first.before($panel);
@@ -496,27 +496,42 @@
 		}
 	}
 
+	// The tab that holds the Visits section: Frappe's automatic first tab when the doctype starts with fields (renamed
+	// "Visits"), or a "Visits" tab made here when the doctype starts with its own Tab Break (newer Frappe CRM).
+	function visitsTab(layout) {
+		return (layout.tabs || []).find((t) => t.df && ["__details", "reckon_visits"].includes(t.df.fieldname));
+	}
+
 	function arrangeReferenceTabs(frm) {
 		const layout = frm.layout;
-		if (!layout || !layout.tabs || layout.__reckonTabs) return;
-		const auto = layout.tabs.find((t) => t.df && t.df.fieldname === "__details");
-		if (!auto) return;
+		if (!layout || !layout.tabs || !layout.tabs.length || layout.__reckonTabs) return;
 		layout.__reckonTabs = true;
-		const wasActive = auto.is_active();
-		const details = layout.tabs.find((t) => t !== auto && t.df && t.df.label === "Details");
-		const rest = layout.tabs.filter((t) => t !== auto && t !== details);
-		auto.label = __("Visits");
-		auto.tab_link.find(".nav-link").text(__("Visits"));
-		const links = auto.tab_link.parent(), panes = auto.wrapper.parent();
-		if (details) { details.tab_link.prependTo(links); details.wrapper.prependTo(panes); }
-		auto.tab_link.appendTo(links);
-		auto.wrapper.appendTo(panes);
-		layout.tabs = [...(details ? [details] : []), ...rest, auto];
+		let visits = layout.tabs.find((t) => t.df && t.df.fieldname === "__details");
+		const visitsWasActive = !!(visits && visits.is_active());
+		if (visits) {
+			visits.label = __("Visits");
+			visits.tab_link.find(".nav-link").text(__("Visits"));
+		} else if (layout.make_tab) {
+			const { section, current_tab } = layout;
+			visits = layout.make_tab({ fieldtype: "Tab Break", fieldname: "reckon_visits", label: __("Visits") });
+			layout.section = section;
+			layout.current_tab = current_tab;
+			// A visible section, so Frappe shows the tab; the Visits section goes inside it.
+			const $home = $(`<div class="form-section card-section visible-section reckon-crm-visits-home"></div>`).appendTo(visits.wrapper);
+			frm.$wrapper.find('[id^="reckon-crm-visits-"]').appendTo($home);
+		}
+		const details = layout.tabs.find((t) => t !== visits && t.df && t.df.label === "Details");
+		const rest = layout.tabs.filter((t) => t !== visits && t !== details);
+		const ordered = [details, ...rest, visits].filter(Boolean);
+		for (const t of ordered) { t.tab_link.appendTo(t.tab_link.parent()); t.wrapper.appendTo(t.wrapper.parent()); }
+		layout.tabs = ordered;
 		// One page to enter and update: the "Person" and "Others" tabs are shown in order under Details, each under a
 		// small heading, and their own tabs are hidden. A jump to one of them (a missing mandatory field, say) opens
 		// Details instead, since that is where their fields now are.
+		let mergedWasActive = false;
 		if (details) {
 			for (const tab of layout.tabs.filter((t) => t.df && MERGED_TABS.includes(t.df.label))) {
+				mergedWasActive = mergedWasActive || tab.is_active();
 				$(`<div class="reckon-crm-merged-head">${esc(__(tab.df.label))}</div>`).appendTo(details.wrapper);
 				tab.wrapper.children().appendTo(details.wrapper);
 				tab.df.hidden = 1;
@@ -526,8 +541,8 @@
 			}
 			if (frm.doctype === "CRM Lead") leadSimpleForm(frm, details);
 		}
-		if (wasActive) {
-			const first = layout.tabs.find((t) => t !== auto && !t.is_hidden?.());
+		if (visitsWasActive || mergedWasActive || !layout.tabs.some((t) => t.is_active())) {
+			const first = layout.tabs.find((t) => t !== visits && !t.df.hidden);
 			if (first) first.set_active();
 		}
 	}
@@ -559,7 +574,7 @@
 		if (!ACTIVITY_DOCTYPES.includes(frm.doctype) || !layout || !layout.make_tab) return;
 		if (!layout.__reckonActivity) {
 			layout.__reckonActivity = {};
-			const visits = layout.tabs.find((t) => t.df && t.df.fieldname === "__details");
+			const visits = visitsTab(layout);
 			const { section, current_tab } = layout;
 			for (const a of ACTIVITIES) {
 				const tab = layout.make_tab({ fieldtype: "Tab Break", fieldname: `reckon_${a.key}`, label: __(a.label) });
@@ -581,6 +596,8 @@
 			for (const t of ordered) { t.tab_link.appendTo(t.tab_link.parent()); t.wrapper.appendTo(t.wrapper.parent()); }
 			layout.tabs = ordered;
 		}
+		const made = layout.tabs.find((t) => t.df && t.df.fieldname === "reckon_visits");
+		if (made) { made.df.hidden = frm.doc.__islocal ? 1 : 0; made.refresh(); }
 		for (const a of ACTIVITIES) {
 			const { tab } = layout.__reckonActivity[a.key];
 			tab.df.hidden = frm.doc.__islocal ? 1 : 0;

@@ -53,6 +53,8 @@ class KanbanTests(unittest.TestCase):
             self.assertIn(label, js)
         self.assertIn("layout.make_tab(", js)
         self.assertIn("const front = [first, ...activity, visits]", js)
+        # Newer Frappe CRM starts the lead with its own Tab Break (no automatic first tab): a Visits tab is made.
+        self.assertIn('fieldname: "reckon_visits"', js)
         self.assertIn('telephony_medium: "Manual"', js)
 
 
