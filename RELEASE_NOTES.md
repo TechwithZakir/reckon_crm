@@ -10,7 +10,7 @@ is not a published release. Preserve previous entries when adding new versions.
 #### Changed
 
 - Reckon CRM runs on the standard Frappe Desk with the Reckon Aura theme, like every other module. The Reckon CRM tile,
-  `app_icon_route` and the SaaS landing route open `/desk/reckon-crm` (the Reckon CRM workspace).
+  `app_icon_route` and the SaaS landing route open the CRM Dashboard, `/desk/reckon-crm/crm-dashboard`.
 - Every `/crm` address redirects (HTTP 302, query kept) to the matching Desk page: lists, a lead, deal, organization or
   contact by name, the visits page and visit settings. Rules in `reckon_crm/redirects.py`.
 - New Desk sidebar "Reckon CRM": Home, Leads, Deals, Organizations, Contacts, Tasks, Notes, Call Logs, Field Sales
@@ -20,6 +20,12 @@ is not a published release. Preserve previous entries when adding new versions.
 
 #### Added
 
+- **CRM Dashboard** Desk page (`crm-dashboard`), in the Accounts Dashboard style: KPIs with change against the previous
+  period (new leads, new deals, open pipeline, won value, win rate, field visits, calls, open tasks); leads vs deals,
+  visits and calls by month; lead status and sources, open deals by stage, visit status, check-in verification, calls
+  by type; top sales people, quick actions, upcoming visits, overdue tasks, recent leads and calls. Data from
+  `reckon_crm.api.dashboard.dashboard_data`, read only through `frappe.get_list`, so company and team rules apply;
+  calls count only when linked to a lead or deal the person can open (a call log has no company of its own).
 - Field Visits on Desk, replacing the Vue screens: Check in / Check out with browser GPS on the CRM Field Visit form (and
   without location), Check distance, Add to calendar, Cancel visit, a Leaflet map with the customer location, radius and
   check-in/out points; a map and "Use my current location" on CRM Customer Location; a Field Visits section, button
@@ -38,7 +44,14 @@ is not a published release. Preserve previous entries when adding new versions.
 
 - No DocType, field, permission or company-scoping change. Server rules for visits are unchanged.
 - Migrate after pulling (new Sidebar and Workspace records). The old build output on a server is unused and may be deleted.
-- Browser checks on erpdev: see below once done; production sites are deployed only after the owner's go-ahead.
+- Browser checks on erpdev (Chrome, desktop and 390px phone width): `/crm/leads/view/list` and `/crm/leads/<name>` redirect
+  to the Desk list and lead; the lead shows the Field Visits section, button groups and Connections; Schedule visit made a
+  visit and its calendar event; Check in with GPS saved the visit as Started and, with desktop accuracy of about 100 km,
+  correctly unverified ("Accuracy Too Low"); Check out with outcome and notes completed it, and the form shows the
+  facts, map and check-in/out points. Fixed during the check: the Visits section landed in a hidden dashboard area, the
+  browser kept a stale unversioned script (now hashed bundles), and a visit without a customer location drew a point
+  at 0,0.
+- erpdev, distribution.reckon.tech and erp.reckon.tech share one bench. RDBL is deployed only after the owner's go-ahead.
 
 ### Lost Reason on Create Lead
 
