@@ -183,9 +183,14 @@
 		let $panel = frm.$wrapper.find(`#${id}`);
 		if (!$panel.length) {
 			$panel = $(`<div id="${id}" class="reckon-crm-panel"></div>`);
+			// Top of the first tab (or of the form when it has no tabs). The dashboard's own sections are also
+			// `.form-section` and are often hidden, so they are skipped.
 			const $layout = $(frm.layout.wrapper);
-			const $first = $layout.find(".form-page .form-section, .form-page .section-body").first();
-			if ($first.length) $first.before($panel); else $layout.prepend($panel);
+			const firstTab = frm.layout.tabs && frm.layout.tabs.length && frm.layout.tabs[0].wrapper;
+			const $first = $layout.find(".form-page .form-section").not(".form-dashboard-section").first();
+			if (firstTab) $(firstTab).prepend($panel);
+			else if ($first.length) $first.before($panel);
+			else $layout.prepend($panel);
 		}
 		return $panel;
 	}
