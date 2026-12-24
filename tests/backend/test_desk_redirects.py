@@ -116,10 +116,13 @@ class DeskNavigationTests(unittest.TestCase):
 
     def test_form_scripts_are_wired(self):
         source = hooks_source()
-        self.assertIn('app_include_js = ["/assets/reckon_crm/js/reckon_crm_desk.js"]', source)
+        self.assertIn('app_include_js = ["reckon_crm_desk.bundle.js"]', source)
+        self.assertIn('app_include_css = ["reckon_crm_desk.bundle.css"]', source)
+        bundle = (APP / "public" / "js" / "reckon_crm_desk.bundle.js").read_text(encoding="utf-8")
+        self.assertIn('import "./reckon_crm_desk.js";', bundle)
         for doctype in ("CRM Lead", "CRM Deal", "CRM Organization"):
             self.assertIn(f'"{doctype}": "public/js/crm_reference_visits.js"', source)
-        for path in ("public/js/reckon_crm_desk.js", "public/js/crm_reference_visits.js", "public/css/reckon_crm_desk.css",
+        for path in ("public/js/reckon_crm_desk.js", "public/js/crm_reference_visits.js", "public/css/reckon_crm_desk.bundle.css",
                      "reckon_crm/doctype/crm_field_visit/crm_field_visit.js",
                      "reckon_crm/doctype/crm_customer_location/crm_customer_location.js"):
             self.assertTrue((APP / path).is_file(), path)

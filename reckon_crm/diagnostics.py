@@ -10,7 +10,7 @@ import frappe
 
 from reckon_crm.redirects import DESK_HOME, resolve
 
-DESK_FILES = ("public/js/reckon_crm_desk.js", "public/css/reckon_crm_desk.css", "public/js/crm_reference_visits.js")
+DESK_FILES = ("public/js/reckon_crm_desk.js", "public/css/reckon_crm_desk.bundle.css", "public/js/crm_reference_visits.js")
 
 
 def status():

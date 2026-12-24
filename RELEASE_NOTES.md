@@ -32,7 +32,7 @@ is not a published release. Preserve previous entries when adding new versions.
 #### Removed
 
 - The Vue extension of Frappe CRM (`frontend/`, `scripts/`, the `page_renderer`, `api/theme.py`) and its build and
-  upstream-source CI job. Git history keeps it. `bench build --app reckon_crm` no longer compiles anything.
+  upstream-source CI job. Git history keeps it. `bench build --app reckon_crm` now only builds the two small Desk bundles.
 
 #### Notes
 

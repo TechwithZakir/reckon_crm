@@ -51,12 +51,13 @@ geofence, who may check in (only the assigned person), and status changes. A com
 be changed. There is no background tracking, and a browser's location cannot prove presence. Maps use OpenStreetMap
 tiles through Frappe's Leaflet bundle.
 
-The Desk code is plain JavaScript served from `reckon_crm/public` (no build step):
+The Desk code is plain JavaScript in `reckon_crm/public`:
 
-- `public/js/reckon_crm_desk.js`: shared helpers (`window.reckon_crm`), loaded on every Desk page
+- `public/js/reckon_crm_desk.js`: shared helpers (`window.reckon_crm`), loaded on every Desk page through
+  `reckon_crm_desk.bundle.js` (Frappe builds it into a content-hashed file, so browsers never keep an old copy)
 - `public/js/crm_reference_visits.js`: the Lead, Deal and Organization form additions
 - `reckon_crm/doctype/crm_field_visit/crm_field_visit{,_list,_calendar}.js`, `crm_customer_location/crm_customer_location.js`
-- `public/css/reckon_crm_desk.css`
+- `public/css/reckon_crm_desk.bundle.css`
 - `reckon_crm/sidebar/reckon_crm/reckon_crm.json` (the Desk sidebar) and `reckon_crm/workspace/reckon_crm/reckon_crm.json`
 
 ## Access
@@ -75,7 +76,7 @@ bench --site YOUR_SITE clear-cache
 bench --site YOUR_SITE execute reckon_crm.diagnostics.status
 ```
 
-`bench build` only links the plain files in `reckon_crm/public`; nothing is compiled. On a site that ran 0.3.x, the old
+`bench build --app reckon_crm` builds the two Desk bundles (no Vue, no CRM source needed). On a site that ran 0.3.x, the old
 build output (`reckon_crm/public/frontend/`, `reckon_crm/templates/reckon_crm.*`) is no longer used and may be deleted.
 
 ## Development and checks

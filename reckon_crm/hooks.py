@@ -32,8 +32,9 @@ from reckon_crm.redirects import WEBSITE_REDIRECTS
 website_redirects = WEBSITE_REDIRECTS
 
 # Field Visits on Desk: shared helpers for every Desk page, and the Visits actions on the CRM record forms.
-app_include_js = ["/assets/reckon_crm/js/reckon_crm_desk.js"]
-app_include_css = ["/assets/reckon_crm/css/reckon_crm_desk.css"]
+# Bundles: Frappe builds them into content-hashed files, so an update is never hidden by a browser cache.
+app_include_js = ["reckon_crm_desk.bundle.js"]
+app_include_css = ["reckon_crm_desk.bundle.css"]
 doctype_js = {
     "CRM Lead": "public/js/crm_reference_visits.js",
     "CRM Deal": "public/js/crm_reference_visits.js",
