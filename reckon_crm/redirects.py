@@ -26,6 +26,7 @@ LISTS = (
 RECORD_PAGES = ("leads", "deals", "organizations", "contacts")
 
 # 302, not 301: a browser keeps a 301 for ever, and these addresses may be wanted back one day.
+KANBAN = (("leads", "crm-lead", "Leads by Status"), ("deals", "crm-deal", "Deals by Status"))
 STATUS = 302
 
 
@@ -35,6 +36,10 @@ def _rule(source: str, target: str) -> dict:
 
 def build_redirects() -> list[dict]:
     rules = [_rule("/crm", DASHBOARD), _rule("/crm/dashboard", DASHBOARD)]
+    # Leads and deals open on their status board by default; other views keep the list.
+    for old, route, board in KANBAN:
+        rules.append(_rule(rf"/crm/{old}/?", f"{DESK_HOME}/{route}/view/kanban/{board.replace(' ', '%20')}"))
+        rules.append(_rule(rf"/crm/{old}/view/kanban(/.*)?", f"{DESK_HOME}/{route}/view/kanban/{board.replace(' ', '%20')}"))
     for old, route in LISTS:
         rules.append(_rule(rf"/crm/{old}/view(/.*)?", f"{DESK_HOME}/{route}"))
         rules.append(_rule(rf"/crm/{old}/?", f"{DESK_HOME}/{route}"))

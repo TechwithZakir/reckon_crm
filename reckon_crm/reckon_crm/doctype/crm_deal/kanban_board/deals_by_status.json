@@ -1,0 +1,137 @@
+{
+ "doctype": "Kanban Board",
+ "name": "Deals by Status",
+ "kanban_board_name": "Deals by Status",
+ "reference_doctype": "CRM Deal",
+ "field_name": "status",
+ "is_standard": "Yes",
+ "module": "Reckon CRM",
+ "private": 0,
+ "show_labels": 0,
+ "use_kanban_v2": 1,
+ "title_field": "organization",
+ "show_assigned_to": 1,
+ "show_tags_on_card": 0,
+ "footer_date_field": "Modified",
+ "modified": "2026-12-24 16:00:00.000000",
+ "owner": "Administrator",
+ "columns": [
+  {
+   "idx": 1,
+   "column_name": "Qualification",
+   "status": "Active",
+   "indicator": "Gray",
+   "doctype": "Kanban Board Column",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board"
+  },
+  {
+   "idx": 2,
+   "column_name": "Demo/Making",
+   "status": "Active",
+   "indicator": "Orange",
+   "doctype": "Kanban Board Column",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board"
+  },
+  {
+   "idx": 3,
+   "column_name": "Proposal/Quotation",
+   "status": "Active",
+   "indicator": "Blue",
+   "doctype": "Kanban Board Column",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board"
+  },
+  {
+   "idx": 4,
+   "column_name": "Negotiation",
+   "status": "Active",
+   "indicator": "Yellow",
+   "doctype": "Kanban Board Column",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board"
+  },
+  {
+   "idx": 5,
+   "column_name": "Ready to Close",
+   "status": "Active",
+   "indicator": "Purple",
+   "doctype": "Kanban Board Column",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board"
+  },
+  {
+   "idx": 6,
+   "column_name": "Won",
+   "status": "Active",
+   "indicator": "Green",
+   "doctype": "Kanban Board Column",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board"
+  },
+  {
+   "idx": 7,
+   "column_name": "Lost",
+   "status": "Active",
+   "indicator": "Red",
+   "doctype": "Kanban Board Column",
+   "parentfield": "columns",
+   "parenttype": "Kanban Board"
+  }
+ ],
+ "card_fields": [
+  {
+   "idx": 1,
+   "fieldname": "deal_value",
+   "label": "Deal Value",
+   "doctype": "Kanban Board Field",
+   "parentfield": "card_fields",
+   "parenttype": "Kanban Board"
+  },
+  {
+   "idx": 2,
+   "fieldname": "expected_closure_date",
+   "label": "Expected Closure Date",
+   "doctype": "Kanban Board Field",
+   "parentfield": "card_fields",
+   "parenttype": "Kanban Board"
+  }
+ ],
+ "preview_fields": [
+  {
+   "idx": 1,
+   "fieldname": "deal_value",
+   "label": "Deal Value",
+   "doctype": "Kanban Board Field",
+   "parentfield": "preview_fields",
+   "parenttype": "Kanban Board"
+  },
+  {
+   "idx": 2,
+   "fieldname": "expected_closure_date",
+   "label": "Expected Closure Date",
+   "doctype": "Kanban Board Field",
+   "parentfield": "preview_fields",
+   "parenttype": "Kanban Board"
+  },
+  {
+   "idx": 3,
+   "fieldname": "deal_owner",
+   "label": "Deal Owner",
+   "doctype": "Kanban Board Field",
+   "parentfield": "preview_fields",
+   "parenttype": "Kanban Board"
+  }
+ ],
+ "group_by_fields": [
+  {
+   "idx": 1,
+   "fieldname": "sla_status",
+   "label": "SLA Status",
+   "doctype": "Kanban Board Group Field",
+   "parentfield": "group_by_fields",
+   "parenttype": "Kanban Board"
+  }
+ ]
+}

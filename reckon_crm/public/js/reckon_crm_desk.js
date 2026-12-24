@@ -187,7 +187,9 @@
 			// Top of the first tab (or of the form when it has no tabs). The dashboard's own sections are also
 			// `.form-section` and are often hidden, so they are skipped.
 			const $layout = $(frm.layout.wrapper);
-			const firstTab = frm.layout.tabs && frm.layout.tabs.length && frm.layout.tabs[0].wrapper;
+			const tabs = frm.layout.tabs || [];
+			const home = tabs.find((t) => t.df && t.df.fieldname === "__details") || tabs[0];
+			const firstTab = home && home.wrapper;
 			const $first = $layout.find(".form-page .form-section").not(".form-dashboard-section").first();
 			if (firstTab) $(firstTab).prepend($panel);
 			else if ($first.length) $first.before($panel);
@@ -450,7 +452,34 @@
 
 	// ---- CRM Lead / Deal / Organization forms ----
 
+	// Lead, Deal and Organization: Frappe's automatic first tab (the fields before the first Tab Break, plus the
+	// Connections dashboard) holds the Visits section, so it is named "Visits" and moved last, and the doctype's own
+	// "Details" tab comes first and opens by default. Done once per form layout; the tabs array is reordered too, so
+	// Frappe opens the new first tab when another record is loaded into the same form.
+	function arrangeReferenceTabs(frm) {
+		const layout = frm.layout;
+		if (!layout || !layout.tabs || layout.__reckonTabs) return;
+		const auto = layout.tabs.find((t) => t.df && t.df.fieldname === "__details");
+		if (!auto) return;
+		layout.__reckonTabs = true;
+		const wasActive = auto.is_active();
+		const details = layout.tabs.find((t) => t !== auto && t.df && t.df.label === "Details");
+		const rest = layout.tabs.filter((t) => t !== auto && t !== details);
+		auto.label = __("Visits");
+		auto.tab_link.find(".nav-link").text(__("Visits"));
+		const links = auto.tab_link.parent(), panes = auto.wrapper.parent();
+		if (details) { details.tab_link.prependTo(links); details.wrapper.prependTo(panes); }
+		auto.tab_link.appendTo(links);
+		auto.wrapper.appendTo(panes);
+		layout.tabs = [...(details ? [details] : []), ...rest, auto];
+		if (wasActive) {
+			const first = layout.tabs.find((t) => t !== auto && !t.is_hidden?.());
+			if (first) first.set_active();
+		}
+	}
+
 	function refreshReferenceForm(frm) {
+		arrangeReferenceTabs(frm);
 		if (frm.doc.__islocal) return;
 		const group = __("Field Visits");
 		const ref = { doctype: frm.doctype, name: frm.doc.name };

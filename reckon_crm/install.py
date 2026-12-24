@@ -58,6 +58,20 @@ def show_lost_reason_on_create_lead():
     frappe.clear_cache(doctype="CRM Lead")
 
 
+KANBAN_DEFAULT = ("CRM Lead", "CRM Deal")
+
+
+def open_leads_and_deals_on_kanban():
+    """Leads and deals open on their status board ("Leads by Status", "Deals by Status", shipped as standard Kanban
+    Boards). Frappe opens the person's last board, or the first one, when a DocType's default view is Kanban.
+    The list and other views stay one click away in the view switcher."""
+    for doctype in KANBAN_DEFAULT:
+        if frappe.db.exists("DocType", doctype):
+            frappe.make_property_setter({"doctype": doctype, "doctype_or_field": "DocType", "property": "default_view",
+                                         "value": "Kanban", "property_type": "Select"}, validate_fields_for_doctype=False)
+            frappe.clear_cache(doctype=doctype)
+
+
 def after_install():
     clear_website_cache()
     print("Reckon CRM installed. Open /desk/reckon-crm (Field Visits: /desk/reckon-crm/crm-field-visit).")

@@ -56,7 +56,8 @@ from reckon_crm.saas_constants import TENANT_OWNED_DOCTYPES  # noqa: E402
 
 before_install = "reckon_crm.install.check_dependencies"
 after_install = "reckon_crm.install.after_install"
-after_migrate = ["reckon_crm.install.clear_website_cache", "reckon_crm.install.show_lost_reason_on_create_lead"]
+after_migrate = ["reckon_crm.install.clear_website_cache", "reckon_crm.install.show_lost_reason_on_create_lead",
+                 "reckon_crm.install.open_leads_and_deals_on_kanban"]
 after_uninstall = "reckon_crm.install.clear_website_cache"
 
 doc_events = {

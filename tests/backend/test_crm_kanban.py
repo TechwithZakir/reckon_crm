@@ -1,0 +1,47 @@
+"""Leads and deals open on a standard Kanban board by status; the lead form tabs are arranged on Desk."""
+
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+MODULE = ROOT / "reckon_crm" / "reckon_crm"
+INDICATORS = {"Blue", "Cyan", "Gray", "Green", "Light Blue", "Orange", "Pink", "Purple", "Red", "Yellow"}
+
+
+class KanbanTests(unittest.TestCase):
+    def board(self, doctype, name):
+        path = MODULE / "doctype" / doctype / "kanban_board" / f"{name}.json"
+        return json.loads(path.read_text())
+
+    def test_standard_boards_on_status(self):
+        for doctype, name, ref, first, last in (
+            ("crm_lead", "leads_by_status", "CRM Lead", "New", "Junk"),
+            ("crm_deal", "deals_by_status", "CRM Deal", "Qualification", "Lost"),
+        ):
+            with self.subTest(board=name):
+                b = self.board(doctype, name)
+                self.assertEqual((b["reference_doctype"], b["field_name"], b["is_standard"], b["module"]),
+                                 (ref, "status", "Yes", "Reckon CRM"))
+                # Frappe refuses a standard board that is private or not Kanban v2.
+                self.assertEqual((b["private"], b["use_kanban_v2"]), (0, 1))
+                self.assertEqual(b["kanban_board_name"], b["name"])
+                self.assertEqual((b["columns"][0]["column_name"], b["columns"][-1]["column_name"]), (first, last))
+                self.assertTrue({c["indicator"] for c in b["columns"]} <= INDICATORS)
+
+    def test_kanban_is_the_default_view(self):
+        from reckon_crm import hooks
+        self.assertIn("reckon_crm.install.open_leads_and_deals_on_kanban", hooks.after_migrate)
+        src = (ROOT / "reckon_crm" / "install.py").read_text()
+        self.assertIn('"property": "default_view"', src)
+        self.assertIn('"value": "Kanban"', src)
+
+    def test_lead_form_tabs_arranged(self):
+        js = (ROOT / "reckon_crm" / "public" / "js" / "reckon_crm_desk.js").read_text()
+        self.assertIn("function arrangeReferenceTabs", js)
+        self.assertIn('"__details"', js)
+        self.assertIn('__("Visits")', js)
+
+
+if __name__ == "__main__":
+    unittest.main()
