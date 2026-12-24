@@ -1,6 +1,6 @@
-"""Reckon CRM: extensions for the native Frappe CRM experience."""
+"""Reckon CRM: Frappe CRM on the standard Desk, with Field Visits."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 try:
     from reckon_crm.tenant_overrides import apply as _apply_tenant_overrides

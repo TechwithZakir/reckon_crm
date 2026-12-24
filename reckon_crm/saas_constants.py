@@ -2,8 +2,10 @@
 
 MODULE_KEY = "crm"
 MODULE_LABEL = "Reckon CRM"
-WORKSPACE = "app/crm"
-HOME_ROUTE = "/crm"
+# Reckon CRM's Desk sidebar and workspace are both called "Reckon CRM" (URL segment reckon-crm).
+DESK_SIDEBAR = "Reckon CRM"
+WORKSPACE = "desk/reckon-crm"
+HOME_ROUTE = "/desk/reckon-crm"
 
 ADMIN_ROLE = "Reckon CRM Admin"
 USER_ROLE = "Reckon CRM User"
@@ -22,5 +24,7 @@ def tenant_role(kind: str, company: str) -> str:
     return f"Reckon CRM {kind} - {company}"[:140]
 
 DESK_GUARD = True
-DESK_DOCTYPES = TENANT_OWNED_DOCTYPES + ("CRM Task", "FCRM Note")
-DESK_WORKSPACES = ("CRM",)
+# Field Visits and Customer Locations are scoped through the CRM record they belong to (has_permission and
+# permission_query_conditions in hooks.py), so a CRM-only tenant can open them on Desk.
+DESK_DOCTYPES = TENANT_OWNED_DOCTYPES + ("CRM Task", "FCRM Note", "CRM Field Visit", "CRM Customer Location")
+DESK_WORKSPACES = ("CRM", DESK_SIDEBAR)

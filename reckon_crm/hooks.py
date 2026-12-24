@@ -7,20 +7,44 @@ app_license = "GPL-3.0-or-later"
 required_apps = ["crm", "reckon_saas_platform"]
 
 # The Reckon CRM tile on the Desk apps screen, and the landing page for CRM-only tenants.
+# Reckon CRM runs on the standard Desk with the Aura theme, like every other module: the tile opens the
+# Reckon CRM workspace, and the old Frappe CRM screen (/crm) redirects to the matching Desk page.
+from reckon_crm.saas_constants import HOME_ROUTE
+
 app_logo_url = "/assets/reckon_crm/images/reckon-crm.svg"
 app_icon_url = app_logo_url
 app_icon_title = "Reckon CRM"
-app_icon_route = "/crm"
+app_icon_route = HOME_ROUTE
 
 add_to_apps_screen = [
     {
         "name": "reckon_crm",
         "logo": app_logo_url,
         "title": "Reckon CRM",
-        "route": "/crm",
+        "route": app_icon_route,
+        "desk_route": app_icon_route,
         "has_permission": "reckon_crm.desk.can_see_app",
     }
 ]
+
+from reckon_crm.redirects import WEBSITE_REDIRECTS
+
+website_redirects = WEBSITE_REDIRECTS
+
+# Field Visits on Desk: shared helpers for every Desk page, and the Visits actions on the CRM record forms.
+app_include_js = ["/assets/reckon_crm/js/reckon_crm_desk.js"]
+app_include_css = ["/assets/reckon_crm/css/reckon_crm_desk.css"]
+doctype_js = {
+    "CRM Lead": "public/js/crm_reference_visits.js",
+    "CRM Deal": "public/js/crm_reference_visits.js",
+    "CRM Organization": "public/js/crm_reference_visits.js",
+}
+# The Connections tab on Lead, Deal and Organization lists their Field Visits and Customer Locations.
+override_doctype_dashboards = {
+    "CRM Lead": "reckon_crm.desk.lead_dashboard",
+    "CRM Deal": "reckon_crm.desk.deal_dashboard",
+    "CRM Organization": "reckon_crm.desk.organization_dashboard",
+}
 
 # Registers Reckon CRM as a SaaS module, the same way Distribution and HRMS do.
 reckon_saas_modules = [
@@ -33,10 +57,6 @@ before_install = "reckon_crm.install.check_dependencies"
 after_install = "reckon_crm.install.after_install"
 after_migrate = ["reckon_crm.install.clear_website_cache", "reckon_crm.install.show_lost_reason_on_create_lead"]
 after_uninstall = "reckon_crm.install.clear_website_cache"
-
-# A narrow renderer retains CRM's route resolution, authentication and boot.
-# No global path resolver, Desk script injection, or CRM source override.
-page_renderer = ["reckon_crm.integrations.crm.renderer.ReckonCRMPage"]
 
 doc_events = {
     "CRM Task": {

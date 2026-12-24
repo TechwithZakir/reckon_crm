@@ -1,0 +1,100 @@
+{
+ "app": "reckon_crm",
+ "charts": [],
+ "content": "[{\"id\": \"rc_h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reckon CRM</b></span>\", \"col\": 12}}, {\"id\": \"rc_s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Leads\", \"col\": 3}}, {\"id\": \"rc_s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Deals\", \"col\": 3}}, {\"id\": \"rc_s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Organizations\", \"col\": 3}}, {\"id\": \"rc_s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Contacts\", \"col\": 3}}, {\"id\": \"rc_s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tasks\", \"col\": 3}}, {\"id\": \"rc_s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Field Visits\", \"col\": 3}}, {\"id\": \"rc_s6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Customer Locations\", \"col\": 3}}, {\"id\": \"rc_s7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Settings\", \"col\": 3}}]",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "handshake",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Reckon CRM",
+ "links": [],
+ "modified": "2026-12-24 12:00:00.000000",
+ "module": "Reckon CRM",
+ "name": "Reckon CRM",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Sales Manager"
+  },
+  {
+   "role": "Sales User"
+  },
+  {
+   "role": "Reckon CRM User"
+  },
+  {
+   "role": "Reckon CRM Admin"
+  }
+ ],
+ "sequence_id": 30.0,
+ "shortcuts": [
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Leads",
+   "link_to": "CRM Lead",
+   "type": "DocType"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "label": "Deals",
+   "link_to": "CRM Deal",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "List",
+   "label": "Organizations",
+   "link_to": "CRM Organization",
+   "type": "DocType"
+  },
+  {
+   "color": "Cyan",
+   "doc_view": "List",
+   "label": "Contacts",
+   "link_to": "Contact",
+   "type": "DocType"
+  },
+  {
+   "color": "Purple",
+   "doc_view": "List",
+   "label": "Tasks",
+   "link_to": "CRM Task",
+   "type": "DocType"
+  },
+  {
+   "color": "Pink",
+   "doc_view": "List",
+   "label": "Field Visits",
+   "link_to": "CRM Field Visit",
+   "type": "DocType"
+  },
+  {
+   "color": "Yellow",
+   "doc_view": "List",
+   "label": "Customer Locations",
+   "link_to": "CRM Customer Location",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Settings",
+   "link_to": "Reckon CRM Settings",
+   "type": "DocType"
+  }
+ ],
+ "title": "Reckon CRM"
+}

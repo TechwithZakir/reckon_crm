@@ -1,19 +1,13 @@
 {
   "name": "reckon-crm",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "type": "module",
   "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "check:compatibility": "node scripts/check-compatibility.mjs",
-    "test": "node --test tests/frontend/*.test.mjs",
-    "test:upstream": "node --test tests/integration/*.test.mjs"
+    "test": "node --test tests/desk/*.test.mjs"
   },
-  "devDependencies": {
-    "@vue/compiler-sfc": "3.5.13"
-  }
+  "description": "Node tests for the Reckon CRM Desk scripts. There is no frontend build: Desk serves reckon_crm/public as is."
 }

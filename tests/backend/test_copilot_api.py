@@ -1,4 +1,4 @@
-"""The Sales Agent copilot in /crm: read-only, and only on leads and deals (no bench)."""
+"""The Sales Agent copilot on Desk Lead and Deal forms: read-only, and only on leads and deals (no bench)."""
 import unittest
 from pathlib import Path
 
@@ -20,10 +20,10 @@ class CopilotApiTests(unittest.TestCase):
         source = (ROOT / "reckon_crm" / "api" / "copilot.py").read_text(encoding="utf-8")
         self.assertIn("except ImportError", source)
 
-    def test_the_tab_is_registered_on_leads_and_deals(self):
-        index = (ROOT / "frontend" / "src" / "extensions" / "index.js").read_text(encoding="utf-8")
-        self.assertIn("name: 'Copilot'", index)
-        self.assertIn("for (const doctype of ['CRM Lead', 'CRM Deal'])", index)
+    def test_the_button_is_on_lead_and_deal_forms(self):
+        desk = (ROOT / "reckon_crm" / "public" / "js" / "reckon_crm_desk.js").read_text(encoding="utf-8")
+        self.assertIn('["CRM Lead", "CRM Deal"].includes(frm.doctype)', desk)
+        self.assertIn('"copilot.summary"', desk)
 
 
 if __name__ == "__main__":

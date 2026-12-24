@@ -5,6 +5,41 @@ is not a published release. Preserve previous entries when adding new versions.
 
 ## Unreleased
 
+### 0.4.0: Reckon CRM on the standard Desk
+
+#### Changed
+
+- Reckon CRM runs on the standard Frappe Desk with the Reckon Aura theme, like every other module. The Reckon CRM tile,
+  `app_icon_route` and the SaaS landing route open `/desk/reckon-crm` (the Reckon CRM workspace).
+- Every `/crm` address redirects (HTTP 302, query kept) to the matching Desk page: lists, a lead, deal, organization or
+  contact by name, the visits page and visit settings. Rules in `reckon_crm/redirects.py`.
+- New Desk sidebar "Reckon CRM": Home, Leads, Deals, Organizations, Contacts, Tasks, Notes, Call Logs, Field Sales
+  (Field Visits, Visit Calendar, Customer Locations) and Settings. New workspace "Reckon CRM" with shortcuts.
+- CRM-only tenants may open CRM Field Visit, CRM Customer Location and the Reckon CRM workspace on Desk (platform Desk
+  guard). Both DocTypes were already scoped through their CRM record; no permission rule changed.
+
+#### Added
+
+- Field Visits on Desk, replacing the Vue screens: Check in / Check out with browser GPS on the CRM Field Visit form (and
+  without location), Check distance, Add to calendar, Cancel visit, a Leaflet map with the customer location, radius and
+  check-in/out points; a map and "Use my current location" on CRM Customer Location; a Field Visits section, button
+  group and Connections entry on CRM Lead, Deal and Organization; a Schedule visit dialog (up to 25 assignees for
+  managers); Field Visits list colours, My visits today, and a calendar view.
+- The Sales Agent copilot is a **Sales Agent > Copilot** button on Desk Lead and Deal forms.
+- Tests: `tests/desk/desk.test.mjs` (Desk helpers and wiring) and `tests/backend/test_desk_redirects.py` (redirects, tile,
+  sidebar, workspace, Desk guard lists, Connections).
+
+#### Removed
+
+- The Vue extension of Frappe CRM (`frontend/`, `scripts/`, the `page_renderer`, `api/theme.py`) and its build and
+  upstream-source CI job. Git history keeps it. `bench build --app reckon_crm` no longer compiles anything.
+
+#### Notes
+
+- No DocType, field, permission or company-scoping change. Server rules for visits are unchanged.
+- Migrate after pulling (new Sidebar and Workspace records). The old build output on a server is unused and may be deleted.
+- Browser checks on erpdev: see below once done; production sites are deployed only after the owner's go-ahead.
+
 ### Lost Reason on Create Lead
 
 #### Fixed

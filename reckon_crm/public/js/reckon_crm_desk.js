@@ -1,0 +1,508 @@
+// Reckon CRM on Desk: Field Visit helpers shared by the visit, customer location and CRM record forms.
+// The server decides everything (permissions, geofence, status changes); this file only asks it and shows the result.
+(function (root) {
+	"use strict";
+
+	const API = "reckon_crm.api.";
+	const ACTIVE = ["Planned", "Started"];
+	const CLOSED = ["Completed", "Cancelled", "Missed"];
+	const REFERENCES = ["CRM Lead", "CRM Deal", "CRM Organization"];
+	const VISIT_TYPES = ["Customer Visit", "Demo", "Follow-up", "Other"];
+	const STATUS_COLOURS = { Planned: "blue", Started: "orange", Completed: "green", Cancelled: "gray", Missed: "red" };
+	const DESK = "/desk/reckon-crm";
+
+	// ---- Pure helpers (no Frappe, no DOM): unit-tested in tests/desk ----
+
+	function validCoordinates(latitude, longitude) {
+		if ([latitude, longitude].some((v) => v === null || v === undefined || String(v).trim() === "")) return null;
+		const lat = Number(latitude), lon = Number(longitude);
+		if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+		return { lat, lon };
+	}
+
+	function osmLink(latitude, longitude) {
+		const c = validCoordinates(latitude, longitude);
+		return c ? `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lon}#map=17/${c.lat}/${c.lon}` : null;
+	}
+
+	// What the person on screen may do with this visit. The server checks the same rules again.
+	function visitActions(visit, user, settings) {
+		const v = visit || {};
+		const mine = !!user && v.assigned_to === user;
+		const saved = !!v.name && !v.__islocal;
+		const actions = [];
+		if (!saved) return actions;
+		if (v.status === "Planned" && mine) actions.push("check_in");
+		if (v.status === "Started" && mine) actions.push("check_out");
+		if (ACTIVE.includes(v.status) && mine) actions.push("check_distance");
+		if (v.status === "Planned") actions.push("cancel");
+		if (settings && settings.sync_calendar && ACTIVE.includes(v.status) && !v.calendar_event) actions.push("sync_calendar");
+		return actions;
+	}
+
+	function geoErrorMessage(code) {
+		if (code === 1) {
+			return "Location access is blocked. Open the site permissions beside the browser address, allow Location, then try again.";
+		}
+		if (code === 3) return "The location request timed out. Check the device's location services and try again.";
+		return "Location is not available. Turn on the device's location services and try again, or continue without location.";
+	}
+
+	function distanceText(visit) {
+		const v = visit || {};
+		if (!v.checkin_time) return "Not checked in";
+		if (!v.customer_location || ["Location Unavailable", "Not Checked"].includes(v.geo_status)) return "Not verified";
+		return `${Math.round(Number(v.distance_from_customer) || 0)} m`;
+	}
+
+	// Map points for a visit: the customer location (with its radius), and where check-in and check-out happened.
+	function visitPoints(visit, location) {
+		const v = visit || {};
+		const points = [];
+		const customer = location ? validCoordinates(location.latitude, location.longitude)
+			: validCoordinates(v.location_latitude, v.location_longitude);
+		if (customer) {
+			points.push({ kind: "customer", label: (location && location.location_name) || "Customer location", ...customer,
+				radius: Number((location && location.geofence_radius) || v.allowed_radius) || 0 });
+		}
+		const checkin = v.checkin_time && validCoordinates(v.checkin_latitude, v.checkin_longitude);
+		if (checkin) points.push({ kind: "checkin", label: "Check-in", ...checkin, radius: 0 });
+		const checkout = v.checkout_time && validCoordinates(v.checkout_latitude, v.checkout_longitude);
+		if (checkout) points.push({ kind: "checkout", label: "Check-out", ...checkout, radius: 0 });
+		return points;
+	}
+
+	function statusColour(status) {
+		return STATUS_COLOURS[status] || "gray";
+	}
+
+	function todayISO(now) {
+		const d = now || new Date();
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+	}
+
+	// The schedule dialog's values -> the body visits.schedule_many takes (only the fields it accepts).
+	function schedulePayload(values, reference) {
+		const v = values || {};
+		const data = {
+			reference_doctype: (reference && reference.doctype) || v.reference_doctype,
+			reference_name: (reference && reference.name) || v.reference_name,
+			visit_type: v.visit_type || "Customer Visit",
+			visit_purpose: (v.visit_purpose || "").trim(),
+			planned_date: v.planned_date,
+		};
+		for (const field of ["planned_start_time", "planned_end_time", "customer_location"]) {
+			if (v[field]) data[field] = v[field];
+		}
+		return data;
+	}
+
+	function scheduleUsers(values, user, canAssign) {
+		const chosen = (canAssign && Array.isArray(values && values.assigned_users)) ? values.assigned_users.filter(Boolean) : [];
+		return chosen.length ? [...new Set(chosen)] : [user];
+	}
+
+	const pure = { validCoordinates, osmLink, visitActions, geoErrorMessage, distanceText, visitPoints, statusColour,
+		todayISO, schedulePayload, scheduleUsers, ACTIVE, CLOSED, REFERENCES, VISIT_TYPES, DESK };
+
+	if (typeof module !== "undefined" && module.exports) module.exports = pure;
+	if (!root || !root.frappe) {
+		if (root) root.reckon_crm = Object.assign(root.reckon_crm || {}, pure);
+		return;
+	}
+
+	// ---- Desk part ----
+	const frappe = root.frappe;
+	const __ = root.__ || ((s) => s);
+	const esc = (s) => frappe.utils.escape_html(s == null ? "" : String(s));
+
+	async function call(method, args, type) {
+		const r = await frappe.call({ method: API + method, args: args || {}, type: type || "POST", freeze: type !== "GET" });
+		return r && r.message ? r.message.data : null;
+	}
+
+	let contextPromise = null;
+	function context() {
+		if (!contextPromise) contextPromise = call("visits.context", {}, "GET").catch((e) => { contextPromise = null; throw e; });
+		return contextPromise;
+	}
+
+	function currentPosition() {
+		return new Promise((resolve, reject) => {
+			if (!navigator.geolocation) return reject(new Error(__("This device cannot share its location.")));
+			navigator.geolocation.getCurrentPosition(
+				({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }),
+				(error) => reject(new Error(__(geoErrorMessage(error && error.code)))),
+				{ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+			);
+		});
+	}
+
+	function loadLeaflet() {
+		if (root.L && root.L.map) return Promise.resolve(root.L);
+		return Promise.all([frappe.require("leaflet.bundle.js"), frappe.require("leaflet.bundle.css")]).then(() => root.L);
+	}
+
+	const MARKER = { customer: "#2563eb", checkin: "#16a34a", checkout: "#ea580c", picked: "#7c3aed" };
+
+	// Draw points on a Leaflet map inside `el`. Options: { onPick(lat, lon) } makes a click choose a point.
+	async function drawMap(el, points, options) {
+		const opts = options || {};
+		const L = await loadLeaflet();
+		if (el._reckonMap) { el._reckonMap.remove(); el._reckonMap = null; }
+		el.innerHTML = "";
+		const map = L.map(el, { scrollWheelZoom: false, attributionControl: true });
+		el._reckonMap = map;
+		L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+			maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+		}).addTo(map);
+		const bounds = [];
+		for (const p of points) {
+			const colour = MARKER[p.kind] || MARKER.picked;
+			L.circleMarker([p.lat, p.lon], { radius: 8, color: "#fff", weight: 2, fillColor: colour, fillOpacity: 1 })
+				.addTo(map).bindTooltip(esc(p.label));
+			bounds.push([p.lat, p.lon]);
+			if (p.radius > 0) {
+				const circle = L.circle([p.lat, p.lon], { radius: p.radius, color: colour, weight: 1, fillOpacity: 0.08 }).addTo(map);
+				bounds.push(...[circle.getBounds().getNorthWest(), circle.getBounds().getSouthEast()].map((b) => [b.lat, b.lng]));
+			}
+		}
+		if (bounds.length > 1) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
+		else if (bounds.length) map.setView(bounds[0], 16);
+		else map.setView([23.8103, 90.4125], 11);
+		if (opts.onPick) {
+			map.on("click", (e) => opts.onPick(Number(e.latlng.lat.toFixed(7)), Number(e.latlng.lng.toFixed(7))));
+		}
+		setTimeout(() => map.invalidateSize(), 200);
+		return map;
+	}
+
+	// A panel placed above the form's first section; created once per form and refilled on every refresh.
+	function formPanel(frm, key) {
+		const id = `reckon-crm-${key}-${frm.doctype.replace(/\W+/g, "-").toLowerCase()}`;
+		let $panel = frm.$wrapper.find(`#${id}`);
+		if (!$panel.length) {
+			$panel = $(`<div id="${id}" class="reckon-crm-panel"></div>`);
+			const $layout = $(frm.layout.wrapper);
+			const $first = $layout.find(".form-page .form-section, .form-page .section-body").first();
+			if ($first.length) $first.before($panel); else $layout.prepend($panel);
+		}
+		return $panel;
+	}
+
+	// ---- CRM Field Visit form ----
+
+	async function refreshVisitForm(frm) {
+		const doc = frm.doc;
+		const $panel = formPanel(frm, "visit");
+		if (doc.__islocal) { $panel.empty().hide(); return; }
+		$panel.show();
+		let ctx = {};
+		try { ctx = await context(); } catch (e) { ctx = {}; }
+		const user = frappe.session.user;
+		const actions = visitActions(doc, user, ctx && ctx.settings);
+		let location = null;
+		if (doc.customer_location && !doc.checkin_time) {
+			try {
+				location = (await frappe.db.get_value("CRM Customer Location", doc.customer_location,
+					["location_name", "latitude", "longitude", "geofence_radius"])).message;
+			} catch (e) { location = null; }
+		}
+		const rows = [
+			[__("Status"), `<span class="indicator-pill ${statusColour(doc.status)}">${esc(__(doc.status))}</span>`],
+			[__("Check-in verification"), esc(__(doc.geo_status || "Not Checked"))],
+			[__("Distance at check-in"), esc(distanceText(doc))],
+		];
+		if (doc.checkin_time) rows.push([__("Checked in"), `${esc(frappe.datetime.str_to_user(doc.checkin_time))} · ${esc(doc.checkin_by)}`]);
+		if (doc.checkout_time) {
+			rows.push([__("Checked out"), `${esc(frappe.datetime.str_to_user(doc.checkout_time))} · ${esc(doc.checkout_by)}`]);
+			rows.push([__("Duration"), `${esc(doc.duration_minutes)} ${esc(__("minutes"))}`]);
+			rows.push([__("Check-out verification"), esc(__(doc.checkout_geo_status || ""))]);
+		}
+		if (doc.status === "Completed" && doc.outcome) rows.push([__("Outcome"), esc(doc.outcome)]);
+		let note = "";
+		if (ACTIVE.includes(doc.status) && doc.assigned_to !== user) {
+			note = __("Only {0} can check in or check out this visit.", [esc(doc.assigned_to)]);
+		} else if (ACTIVE.includes(doc.status)) {
+			note = __("Your location is read only when you press a location button. Outside the radius, or without location, the visit is saved as not verified. A browser's location cannot prove presence.");
+		} else if (CLOSED.includes(doc.status)) {
+			note = __("This visit is closed and cannot be changed.");
+		}
+		const points = visitPoints(doc, location);
+		$panel.html(`
+			<div class="reckon-crm-card">
+				<dl class="reckon-crm-facts">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
+				${note ? `<p class="reckon-crm-note">${note}</p>` : ""}
+				<div class="reckon-crm-preview"></div>
+				${points.length ? `<div class="reckon-crm-map" role="img" aria-label="${esc(__("Visit map"))}"></div>
+					<div class="reckon-crm-legend">${points.map((p) => `<span class="reckon-crm-dot ${p.kind}"></span>${esc(__(p.label))}`).join(" ")}</div>`
+					: `<p class="reckon-crm-note">${esc(__("No customer location on this visit, so check-in cannot be verified against a geofence."))}</p>`}
+			</div>`);
+		if (points.length) drawMap($panel.find(".reckon-crm-map")[0], points).catch(() => {});
+
+		const group = __("Visit");
+		if (actions.includes("check_in")) {
+			frm.add_custom_button(__("Check in"), () => checkIn(frm), null).addClass("btn-primary reckon-crm-checkin");
+			frm.add_custom_button(__("Check in without location"), () => checkIn(frm, true), group);
+		}
+		if (actions.includes("check_out")) {
+			frm.add_custom_button(__("Check out"), () => checkOut(frm), null).addClass("btn-primary reckon-crm-checkout");
+		}
+		if (actions.includes("check_distance")) frm.add_custom_button(__("Check distance"), () => checkDistance(frm), group);
+		if (actions.includes("sync_calendar")) frm.add_custom_button(__("Add to calendar"), () => runAction(frm, "visits.sync_calendar"), group);
+		if (actions.includes("cancel")) {
+			frm.add_custom_button(__("Cancel visit"), () => frappe.confirm(__("Cancel this planned visit?"),
+				() => runAction(frm, "visits.cancel")), group);
+		}
+		if (doc.reference_doctype && doc.reference_name) {
+			frm.add_custom_button(__("Open {0}", [__(doc.reference_doctype)]),
+				() => frappe.set_route("Form", doc.reference_doctype, doc.reference_name), group);
+		}
+	}
+
+	async function runAction(frm, method, args) {
+		try {
+			await call(method, { name: frm.doc.name, ...(args || {}) });
+		} catch (e) {
+			return false; // frappe.call already showed the server's message.
+		}
+		await frm.reload_doc();
+		return true;
+	}
+
+	async function withPosition(withoutLocation) {
+		if (withoutLocation) return {};
+		frappe.show_alert({ message: __("Reading your location…"), indicator: "blue" });
+		return currentPosition();
+	}
+
+	async function checkIn(frm, withoutLocation) {
+		let position;
+		try { position = await withPosition(withoutLocation); } catch (e) { return offerWithout(frm, e.message, () => checkIn(frm, true)); }
+		if (await runAction(frm, "visits.check_in", position)) frappe.show_alert({ message: __("Checked in"), indicator: "green" });
+	}
+
+	function offerWithout(frm, message, retryWithout) {
+		frappe.confirm(`${esc(message)}<br><br>${esc(__("Continue without location? The visit will be saved as not verified."))}`,
+			retryWithout);
+	}
+
+	async function checkDistance(frm) {
+		let position;
+		try { position = await currentPosition(); } catch (e) { frappe.msgprint(esc(e.message)); return; }
+		try {
+			const result = await call("geo.preview", { name: frm.doc.name, ...position });
+			const distance = result.distance_from_customer == null ? __("Distance not available") : `${Math.round(result.distance_from_customer)} m`;
+			const allowed = result.allowed_radius ? `${result.allowed_radius} m` : __("not set");
+			formPanel(frm, "visit").find(".reckon-crm-preview").html(
+				`<p class="reckon-crm-note"><b>${esc(__("Now"))}:</b> ${esc(__(result.geo_status))} · ${esc(distance)} · ${esc(__("allowed"))} ${esc(allowed)}</p>`);
+		} catch (e) { /* message shown */ }
+	}
+
+	function checkOut(frm) {
+		const d = new frappe.ui.Dialog({
+			title: __("Check out"),
+			fields: [
+				{ fieldname: "outcome", fieldtype: "Data", label: __("Outcome"), reqd: 1, length: 140 },
+				{ fieldname: "notes", fieldtype: "Small Text", label: __("Notes") },
+				{ fieldname: "next_followup_date", fieldtype: "Date", label: __("Next follow-up") },
+				{ fieldname: "help", fieldtype: "HTML", options: `<p class="text-muted small">${esc(__("A completed visit is final: outcome, notes and follow-up cannot be changed afterwards."))}</p>` },
+			],
+			primary_action_label: __("Complete with location"),
+			primary_action: (values) => finish(values, false),
+			secondary_action_label: __("Complete without location"),
+			secondary_action: () => {
+				const values = d.get_values();
+				if (values) finish(values, true);
+			},
+		});
+		async function finish(values, withoutLocation) {
+			if ((values.outcome || "").length > 140) { frappe.msgprint(__("Keep the outcome to 140 characters.")); return; }
+			let position = {};
+			try { position = await withPosition(withoutLocation); } catch (e) {
+				return frappe.confirm(`${esc(e.message)}<br><br>${esc(__("Complete without location? The check-out will be saved as not verified."))}`,
+					() => finish(values, true));
+			}
+			if (await runAction(frm, "visits.check_out", { outcome: values.outcome, notes: values.notes || "",
+				next_followup_date: values.next_followup_date || "", ...position })) {
+				d.hide();
+				frappe.show_alert({ message: __("Visit completed"), indicator: "green" });
+			}
+		}
+		d.show();
+	}
+
+	function setupVisitForm(frm) {
+		if (frm.doc.__islocal) {
+			if (!frm.doc.planned_date) frm.set_value("planned_date", frappe.datetime.get_today());
+			if (!frm.doc.assigned_to) frm.set_value("assigned_to", frappe.session.user);
+		}
+		frm.set_query("customer_location", () => ({
+			filters: { reference_doctype: frm.doc.reference_doctype || "", reference_name: frm.doc.reference_name || "" },
+		}));
+	}
+
+	// ---- CRM Customer Location form ----
+
+	async function refreshLocationForm(frm) {
+		const $panel = formPanel(frm, "location");
+		$panel.html(`<div class="reckon-crm-card">
+			<div class="reckon-crm-map" role="img" aria-label="${esc(__("Customer location map"))}"></div>
+			<p class="reckon-crm-note">${esc(__("Tap the map to set this location, or use your current position. The circle is the check-in radius."))}</p>
+		</div>`);
+		const c = validCoordinates(frm.doc.latitude, frm.doc.longitude);
+		const points = c ? [{ kind: "customer", label: frm.doc.location_name || __("Customer location"), ...c,
+			radius: Number(frm.doc.geofence_radius) || 0 }] : [];
+		const canWrite = frm.perm && frm.perm[0] && frm.perm[0].write;
+		drawMap($panel.find(".reckon-crm-map")[0], points, canWrite ? {
+			onPick: (lat, lon) => { frm.set_value("latitude", lat); frm.set_value("longitude", lon); },
+		} : {}).catch(() => {});
+		if (canWrite) {
+			frm.add_custom_button(__("Use my current location"), async () => {
+				try {
+					const p = await currentPosition();
+					await frm.set_value("latitude", Number(p.latitude.toFixed(7)));
+					await frm.set_value("longitude", Number(p.longitude.toFixed(7)));
+				} catch (e) { frappe.msgprint(esc(e.message)); }
+			});
+		}
+		const link = osmLink(frm.doc.latitude, frm.doc.longitude);
+		if (link && !frm.doc.__islocal) frm.add_custom_button(__("Open in OpenStreetMap"), () => window.open(link, "_blank", "noopener"));
+		if (frm.doc.reference_doctype && frm.doc.reference_name && !frm.doc.__islocal) {
+			frm.add_custom_button(__("Schedule visit here"), () => scheduleVisit({ doctype: frm.doc.reference_doctype,
+				name: frm.doc.reference_name, location: frm.doc.name }));
+		}
+	}
+
+	// ---- Schedule visit (from a CRM record, a location, or the Field Visit list) ----
+
+	async function scheduleVisit(reference) {
+		let ctx;
+		try { ctx = await context(); } catch (e) { return; }
+		if (!ctx.can_create) { frappe.msgprint(__("You cannot schedule visits.")); return; }
+		const fixed = reference && reference.doctype && reference.name ? reference : null;
+		const fields = [];
+		if (fixed) {
+			fields.push({ fieldname: "reference_html", fieldtype: "HTML",
+				options: `<p><b>${esc(__(fixed.doctype))}</b>: ${esc(fixed.name)}</p>` });
+		} else {
+			fields.push(
+				{ fieldname: "reference_doctype", fieldtype: "Select", label: __("CRM record type"), options: REFERENCES.join("\n"),
+					default: "CRM Lead", reqd: 1, onchange: () => { d.set_value("reference_name", ""); d.set_value("customer_location", ""); } },
+				{ fieldname: "reference_name", fieldtype: "Dynamic Link", label: __("CRM record"), options: "reference_doctype", reqd: 1,
+					onchange: () => d.set_value("customer_location", "") });
+		}
+		const refOf = () => fixed || { doctype: d.get_value("reference_doctype"), name: d.get_value("reference_name") };
+		fields.push(
+			{ fieldname: "visit_type", fieldtype: "Select", label: __("Visit type"), options: VISIT_TYPES.join("\n"), default: "Customer Visit", reqd: 1 },
+			{ fieldname: "planned_date", fieldtype: "Date", label: __("Date"), default: frappe.datetime.get_today(), reqd: 1 },
+			{ fieldname: "col1", fieldtype: "Column Break" },
+			{ fieldname: "planned_start_time", fieldtype: "Time", label: __("Start time") },
+			{ fieldname: "planned_end_time", fieldtype: "Time", label: __("End time") },
+			{ fieldname: "sec1", fieldtype: "Section Break" },
+			{ fieldname: "customer_location", fieldtype: "Link", label: __("Customer location"), options: "CRM Customer Location",
+				default: fixed && fixed.location,
+				description: __("Without a location the check-in cannot be verified."),
+				get_query: () => ({ filters: { reference_doctype: refOf().doctype || "", reference_name: refOf().name || "" } }) },
+		);
+		if (ctx.can_assign) {
+			fields.push({ fieldname: "assigned_users", fieldtype: "MultiSelectList", label: __("Assign to (up to 25)"),
+				default: [frappe.session.user],
+				get_data: async (txt) => {
+					const ref = refOf();
+					if (!ref.doctype || !ref.name) return [];
+					const users = await call("visits.assignees", { reference_doctype: ref.doctype, reference_name: ref.name, search: txt || "" }, "GET");
+					return (users || []).map((u) => ({ value: u.name, description: u.full_name || u.name }));
+				} });
+		}
+		fields.push(
+			{ fieldname: "visit_purpose", fieldtype: "Small Text", label: __("Purpose"), reqd: 1 },
+			{ fieldname: "sync_note", fieldtype: "HTML", options: `<p class="text-muted small">${esc(__("Calendar sync: {0} · Task sync: {1}",
+				[ctx.settings && ctx.settings.sync_calendar ? __("On") : __("Off"), ctx.settings && ctx.settings.sync_tasks ? __("On") : __("Off")]))}</p>` },
+		);
+		const d = new frappe.ui.Dialog({
+			title: __("Schedule visit"),
+			fields,
+			size: "large",
+			primary_action_label: __("Schedule visit"),
+			primary_action: async (values) => {
+				const users = scheduleUsers(values, frappe.session.user, ctx.can_assign);
+				if (users.length > 25) { frappe.msgprint(__("Choose at most 25 people.")); return; }
+				try {
+					const visits = await call("visits.schedule_many", { data: schedulePayload(values, fixed), users });
+					d.hide();
+					frappe.show_alert({ message: __("{0} visit(s) scheduled", [visits.length]), indicator: "green" });
+					if (visits.length === 1) frappe.set_route("Form", "CRM Field Visit", visits[0].name);
+					else if (root.cur_frm && fixed) root.cur_frm.reload_doc();
+					else frappe.set_route("List", "CRM Field Visit");
+				} catch (e) { /* message shown */ }
+			},
+		});
+		d.show();
+		return d;
+	}
+
+	// ---- CRM Lead / Deal / Organization forms ----
+
+	function refreshReferenceForm(frm) {
+		if (frm.doc.__islocal) return;
+		const group = __("Field Visits");
+		const ref = { doctype: frm.doctype, name: frm.doc.name };
+		frm.add_custom_button(__("Schedule visit"), () => scheduleVisit(ref), group);
+		frm.add_custom_button(__("View visits"), () => frappe.set_route("List", "CRM Field Visit",
+			{ reference_doctype: frm.doctype, reference_name: frm.doc.name }), group);
+		frm.add_custom_button(__("Add customer location"), () => frappe.new_doc("CRM Customer Location",
+			{ reference_doctype: frm.doctype, reference_name: frm.doc.name, location_name: frm.doc.organization || frm.doc.organization_name || frm.doc.name }), group);
+		renderVisitsSection(frm);
+		if (["CRM Lead", "CRM Deal"].includes(frm.doctype)) {
+			frm.add_custom_button(__("Copilot"), () => showCopilot(frm), __("Sales Agent"));
+		}
+	}
+
+	async function renderVisitsSection(frm) {
+		const $panel = formPanel(frm, "visits");
+		let rows = [];
+		try {
+			rows = await call("visits.list_visits", { reference_doctype: frm.doctype, reference_name: frm.doc.name }, "GET") || [];
+		} catch (e) { $panel.empty(); return; }
+		const user = frappe.session.user;
+		const item = (v) => {
+			const action = v.assigned_to === user && v.status === "Planned" ? __("Check in")
+				: v.assigned_to === user && v.status === "Started" ? __("Check out") : __("Open");
+			return `<a class="reckon-crm-visit" href="${esc(`${DESK}/crm-field-visit/${encodeURIComponent(v.name)}`)}" data-name="${esc(v.name)}">
+				<span class="indicator-pill ${statusColour(v.status)}">${esc(__(v.status))}</span>
+				<span class="reckon-crm-visit-when">${esc(frappe.datetime.str_to_user(v.planned_date))}${v.planned_start_time ? " " + esc(String(v.planned_start_time).slice(0, 5)) : ""}</span>
+				<span class="reckon-crm-visit-what">${esc(v.visit_purpose || "")}</span>
+				<span class="reckon-crm-visit-who">${esc(v.assigned_to)}</span>
+				<span class="reckon-crm-visit-go">${esc(action)} →</span></a>`;
+		};
+		$panel.html(`<div class="reckon-crm-card">
+			<div class="reckon-crm-head"><b>${esc(__("Field Visits"))}</b>
+				<button class="btn btn-xs btn-default reckon-crm-schedule">${esc(__("Schedule visit"))}</button></div>
+			${rows.length ? `<div class="reckon-crm-visits">${rows.slice(0, 5).map(item).join("")}</div>
+				${rows.length > 5 ? `<a class="small reckon-crm-all" href="#">${esc(__("All {0} visits", [rows.length]))}</a>` : ""}`
+				: `<p class="reckon-crm-note">${esc(__("No visits yet."))}</p>`}
+		</div>`);
+		$panel.find(".reckon-crm-schedule").on("click", () => scheduleVisit({ doctype: frm.doctype, name: frm.doc.name }));
+		$panel.find(".reckon-crm-all").on("click", (e) => { e.preventDefault(); frappe.set_route("List", "CRM Field Visit",
+			{ reference_doctype: frm.doctype, reference_name: frm.doc.name }); });
+		$panel.find(".reckon-crm-visit").on("click", (e) => { e.preventDefault(); frappe.set_route("Form", "CRM Field Visit", $(e.currentTarget).data("name")); });
+	}
+
+	async function showCopilot(frm) {
+		let data;
+		try {
+			const r = await frappe.call({ method: API + "copilot.summary", args: { doctype: frm.doctype, docname: frm.doc.name }, freeze: true });
+			data = r.message.data;
+		} catch (e) { return; }
+		const body = !data.linked ? `<p>${esc(data.reason || __("No Sales Agent record for this lead yet."))}</p>`
+			: `<p>${esc(data.summary)}</p><p><b>${esc(__("Next step"))}:</b> ${esc(data.next_step)}</p>
+				${(data.risks || []).length ? `<p><b>${esc(__("Watch out"))}</b></p><ul>${data.risks.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}`;
+		frappe.msgprint({ title: __("Copilot"), message: body, wide: true });
+	}
+
+	root.reckon_crm = Object.assign(root.reckon_crm || {}, pure, {
+		call, context, currentPosition, drawMap, scheduleVisit,
+		setupVisitForm, refreshVisitForm, refreshLocationForm, refreshReferenceForm,
+	});
+})(typeof window !== "undefined" ? window : globalThis);
