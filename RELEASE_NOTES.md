@@ -51,6 +51,12 @@ is not a published release. Preserve previous entries when adding new versions.
   facts, map and check-in/out points. Fixed during the check: the Visits section landed in a hidden dashboard area, the
   browser kept a stale unversioned script (now hashed bundles), and a visit without a customer location drew a point
   at 0,0.
+- Also in 0.4.0: leads and deals open on standard Kanban boards "Leads by Status" and "Deals by Status" (default view
+  Kanban, set after migrate); the Lead, Deal and Organization forms show Details, Person and Others on one Details page,
+  with the automatic first tab (Visits section, Connections) renamed "Visits" and moved last. The dashboard page is
+  `reckon-crm-dashboard`, because `crm-dashboard` is the Desk route of Frappe CRM's own CRM Dashboard DocType.
+- Deployed 2026-12-24 to erpdev, distribution.reckon.tech and erp.reckon.tech (backups before each step) and checked in
+  the browser on erpdev: dashboard with live figures, both Kanban boards, the single Details page.
 - erpdev, distribution.reckon.tech and erp.reckon.tech share one bench. RDBL is deployed only after the owner's go-ahead.
 
 ### Lost Reason on Create Lead
