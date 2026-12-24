@@ -10,7 +10,7 @@ was not. Update them with every change set.
 
 ## Where things are
 
-Open the **Reckon CRM** tile: it lands on the **CRM Dashboard** at `/desk/reckon-crm/crm-dashboard` (KPIs, leads
+Open the **Reckon CRM** tile: it lands on the **CRM Dashboard** at `/desk/reckon-crm/reckon-crm-dashboard` (KPIs, leads
 and deals, open deals by stage, field visits, calls and tasks, in the Accounts Dashboard style; it counts only what the
 person may open). The workspace home is `/desk/reckon-crm`. The Reckon CRM sidebar has:
 
@@ -20,14 +20,14 @@ person may open). The workspace home is `/desk/reckon-crm`. The Reckon CRM sideb
 
 | Old address | Desk page |
 | --- | --- |
-| `/crm`, `/crm/dashboard` | `/desk/reckon-crm/crm-dashboard` |
+| `/crm`, `/crm/dashboard` | `/desk/reckon-crm/reckon-crm-dashboard` |
 | `/crm/leads`, `/crm/leads/view/...` | `/desk/reckon-crm/crm-lead` |
 | `/crm/leads/<name>` | `/desk/reckon-crm/crm-lead/<name>` |
 | `/crm/deals...`, `/crm/organizations...`, `/crm/contacts...` | the same, for `crm-deal`, `crm-organization`, `contact` |
 | `/crm/notes`, `/crm/tasks`, `/crm/call-logs` | `fcrm-note`, `crm-task`, `crm-call-log` lists |
 | `/crm/visits` | `/desk/reckon-crm/crm-field-visit` |
 | `/crm/visit-settings` | `/desk/reckon-crm/reckon-crm-settings` |
-| anything else under `/crm/` | `/desk/reckon-crm/crm-dashboard` |
+| anything else under `/crm/` | `/desk/reckon-crm/reckon-crm-dashboard` |
 
 The rules are in `reckon_crm/redirects.py` (Frappe `website_redirects`, HTTP 302, query string kept). The Frappe CRM tile
 stays hidden by the SaaS platform; the Frappe CRM app stays installed because Reckon CRM is built on it.

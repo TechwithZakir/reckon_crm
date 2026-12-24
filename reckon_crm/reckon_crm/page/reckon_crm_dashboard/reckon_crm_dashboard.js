@@ -1,6 +1,6 @@
 // CRM Dashboard: KPIs, leads and deals, the open pipeline, field visits, calls and tasks, in the same look as the
 // Accounts Dashboard. Data: reckon_crm.api.dashboard.dashboard_data (read-only, normal permissions apply).
-frappe.pages["crm-dashboard"].on_page_load = function (wrapper) {
+frappe.pages["reckon-crm-dashboard"].on_page_load = function (wrapper) {
 	const page = frappe.ui.make_app_page({ parent: wrapper, title: __("CRM Dashboard"), single_column: true });
 	const today = frappe.datetime.get_today();
 	const from_date = page.add_field({ fieldname: "from_date", label: __("From Date"), fieldtype: "Date", reqd: 1,

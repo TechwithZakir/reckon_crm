@@ -10,7 +10,7 @@ is not a published release. Preserve previous entries when adding new versions.
 #### Changed
 
 - Reckon CRM runs on the standard Frappe Desk with the Reckon Aura theme, like every other module. The Reckon CRM tile,
-  `app_icon_route` and the SaaS landing route open the CRM Dashboard, `/desk/reckon-crm/crm-dashboard`.
+  `app_icon_route` and the SaaS landing route open the CRM Dashboard, `/desk/reckon-crm/reckon-crm-dashboard`.
 - Every `/crm` address redirects (HTTP 302, query kept) to the matching Desk page: lists, a lead, deal, organization or
   contact by name, the visits page and visit settings. Rules in `reckon_crm/redirects.py`.
 - New Desk sidebar "Reckon CRM": Home, Leads, Deals, Organizations, Contacts, Tasks, Notes, Call Logs, Field Sales
@@ -20,7 +20,7 @@ is not a published release. Preserve previous entries when adding new versions.
 
 #### Added
 
-- **CRM Dashboard** Desk page (`crm-dashboard`), in the Accounts Dashboard style: KPIs with change against the previous
+- **CRM Dashboard** Desk page (`reckon-crm-dashboard`), in the Accounts Dashboard style: KPIs with change against the previous
   period (new leads, new deals, open pipeline, won value, win rate, field visits, calls, open tasks); leads vs deals,
   visits and calls by month; lead status and sources, open deals by stage, visit status, check-in verification, calls
   by type; top sales people, quick actions, upcoming visits, overdue tasks, recent leads and calls. Data from

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 DESK_HOME = "/desk/reckon-crm"
-DASHBOARD = f"{DESK_HOME}/crm-dashboard"
+DASHBOARD = f"{DESK_HOME}/reckon-crm-dashboard"
 
 # Frappe CRM list name in /crm -> the Desk route of its DocType.
 LISTS = (

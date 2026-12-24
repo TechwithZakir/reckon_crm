@@ -2,8 +2,8 @@
  "doctype": "Page",
  "icon": "dashboard",
  "module": "Reckon CRM",
- "name": "crm-dashboard",
- "page_name": "crm-dashboard",
+ "name": "reckon-crm-dashboard",
+ "page_name": "reckon-crm-dashboard",
  "roles": [
   {
    "role": "Sales User"

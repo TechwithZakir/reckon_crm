@@ -5,7 +5,8 @@ MODULE_LABEL = "Reckon CRM"
 # Reckon CRM's Desk sidebar and workspace are both called "Reckon CRM" (URL segment reckon-crm).
 DESK_SIDEBAR = "Reckon CRM"
 # The CRM Dashboard page is where people land (like the Accounts Dashboard); the sidebar segment comes first.
-DASHBOARD_PAGE = "crm-dashboard"
+# Not "crm-dashboard": that is the Desk route of Frappe CRM's own "CRM Dashboard" DocType, which would win.
+DASHBOARD_PAGE = "reckon-crm-dashboard"
 WORKSPACE = f"desk/reckon-crm/{DASHBOARD_PAGE}"
 HOME_ROUTE = f"/desk/reckon-crm/{DASHBOARD_PAGE}"
 

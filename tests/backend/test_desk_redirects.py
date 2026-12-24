@@ -23,9 +23,9 @@ def hooks_source():
 
 class RedirectTests(unittest.TestCase):
     CASES: ClassVar[dict] = {
-        "/crm": "/desk/reckon-crm/crm-dashboard",
-        "/crm/": "/desk/reckon-crm/crm-dashboard",
-        "/crm/dashboard": "/desk/reckon-crm/crm-dashboard",
+        "/crm": "/desk/reckon-crm/reckon-crm-dashboard",
+        "/crm/": "/desk/reckon-crm/reckon-crm-dashboard",
+        "/crm/dashboard": "/desk/reckon-crm/reckon-crm-dashboard",
         "/crm/leads/view/list": "/desk/reckon-crm/crm-lead",
         "/crm/leads/view/kanban": "/desk/reckon-crm/crm-lead/view/kanban/Leads%20by%20Status",
         "/crm/leads": "/desk/reckon-crm/crm-lead/view/kanban/Leads%20by%20Status",
@@ -41,8 +41,8 @@ class RedirectTests(unittest.TestCase):
         "/crm/call-logs/view/list": "/desk/reckon-crm/crm-call-log",
         "/crm/visits": "/desk/reckon-crm/crm-field-visit",
         "/crm/visit-settings": "/desk/reckon-crm/reckon-crm-settings",
-        "/crm/notifications": "/desk/reckon-crm/crm-dashboard",
-        "/crm/anything/else": "/desk/reckon-crm/crm-dashboard",
+        "/crm/notifications": "/desk/reckon-crm/reckon-crm-dashboard",
+        "/crm/anything/else": "/desk/reckon-crm/reckon-crm-dashboard",
     }
 
     def test_every_crm_address_goes_to_its_desk_page(self):
@@ -71,8 +71,8 @@ class RedirectTests(unittest.TestCase):
 
 class AppsScreenTests(unittest.TestCase):
     def test_tile_and_landing_open_the_desk_workspace(self):
-        self.assertEqual(HOME_ROUTE, "/desk/reckon-crm/crm-dashboard")
-        self.assertEqual(WORKSPACE, "desk/reckon-crm/crm-dashboard")
+        self.assertEqual(HOME_ROUTE, "/desk/reckon-crm/reckon-crm-dashboard")
+        self.assertEqual(WORKSPACE, "desk/reckon-crm/reckon-crm-dashboard")
         source = hooks_source()
         self.assertIn("app_icon_route = HOME_ROUTE", source)
         self.assertIn('"route": app_icon_route', source)
@@ -83,7 +83,7 @@ class AppsScreenTests(unittest.TestCase):
         self.assertIn("CRM Customer Location", DESK_DOCTYPES)
         self.assertIn("Reckon CRM", DESK_WORKSPACES)
         from reckon_crm.saas_module import get_module_definition
-        self.assertIn("crm-dashboard", get_module_definition()["desk_pages"])
+        self.assertIn("reckon-crm-dashboard", get_module_definition()["desk_pages"])
         # The platform scoping audit needs both a row filter and a permission rule for every opened doctype.
         tree = ast.parse(hooks_source())
         names = {getattr(t, "id", None) for node in ast.walk(tree) if isinstance(node, ast.Assign) for t in node.targets}

@@ -8,7 +8,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE = ROOT / "reckon_crm" / "reckon_crm" / "page" / "crm_dashboard"
+PAGE = ROOT / "reckon_crm" / "reckon_crm" / "page" / "reckon_crm_dashboard"
 
 
 def _stub_frappe():
@@ -65,15 +65,15 @@ class HelperTests(unittest.TestCase):
 
 class PageTests(unittest.TestCase):
     def test_page_files(self):
-        meta = json.loads((PAGE / "crm_dashboard.json").read_text())
+        meta = json.loads((PAGE / "reckon_crm_dashboard.json").read_text())
         self.assertEqual((meta["doctype"], meta["name"], meta["module"], meta["standard"]),
-                         ("Page", "crm-dashboard", "Reckon CRM", "Yes"))
+                         ("Page", "reckon-crm-dashboard", "Reckon CRM", "Yes"))
         self.assertIn("Sales User", {r["role"] for r in meta["roles"]})
-        js = (PAGE / "crm_dashboard.js").read_text()
-        self.assertIn('frappe.pages["crm-dashboard"]', js)
+        js = (PAGE / "reckon_crm_dashboard.js").read_text()
+        self.assertIn('frappe.pages["reckon-crm-dashboard"]', js)
         self.assertIn("reckon_crm.api.dashboard.dashboard_data", js)
         self.assertIn("escape_html", js)
-        self.assertTrue((PAGE / "crm_dashboard.css").exists())
+        self.assertTrue((PAGE / "reckon_crm_dashboard.css").exists())
 
     def test_api_reads_through_permission_aware_lists_only(self):
         src = (ROOT / "reckon_crm" / "api" / "dashboard.py").read_text()
@@ -83,15 +83,20 @@ class PageTests(unittest.TestCase):
         # Calls have no company: only those on a lead or deal the person can open are counted.
         self.assertIn("readable", src)
 
+    def test_page_does_not_take_a_doctype_route(self):
+        # Desk resolves a DocType slug before a Page: "crm-dashboard" is Frappe CRM's "CRM Dashboard" DocType.
+        meta = json.loads((PAGE / "reckon_crm_dashboard.json").read_text())
+        self.assertNotIn(meta["name"], {"crm-dashboard", "crm-lead", "crm-deal", "crm-field-visit"})
+
     def test_dashboard_is_the_landing_page(self):
         from reckon_crm.redirects import resolve
         from reckon_crm.saas_constants import HOME_ROUTE
-        self.assertEqual(HOME_ROUTE, "/desk/reckon-crm/crm-dashboard")
-        self.assertEqual(resolve("/crm"), "/desk/reckon-crm/crm-dashboard")
+        self.assertEqual(HOME_ROUTE, "/desk/reckon-crm/reckon-crm-dashboard")
+        self.assertEqual(resolve("/crm"), "/desk/reckon-crm/reckon-crm-dashboard")
         sidebar = json.loads((ROOT / "reckon_crm/reckon_crm/sidebar/reckon_crm/reckon_crm.json").read_text())
-        self.assertEqual((sidebar["items"][0]["link_type"], sidebar["items"][0]["link_to"]), ("Page", "crm-dashboard"))
+        self.assertEqual((sidebar["items"][0]["link_type"], sidebar["items"][0]["link_to"]), ("Page", "reckon-crm-dashboard"))
         workspace = json.loads((ROOT / "reckon_crm/reckon_crm/workspace/reckon_crm/reckon_crm.json").read_text())
-        self.assertIn("crm-dashboard", {s["link_to"] for s in workspace["shortcuts"]})
+        self.assertIn("reckon-crm-dashboard", {s["link_to"] for s in workspace["shortcuts"]})
 
 
 if __name__ == "__main__":

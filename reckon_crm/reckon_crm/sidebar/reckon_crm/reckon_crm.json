@@ -7,7 +7,7 @@
       "type": "Link",
       "label": "Dashboard",
       "link_type": "Page",
-      "link_to": "crm-dashboard",
+      "link_to": "reckon-crm-dashboard",
       "icon": "layout-dashboard",
       "hidden": 0,
       "child": 0,

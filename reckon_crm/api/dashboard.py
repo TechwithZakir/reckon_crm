@@ -1,4 +1,4 @@
-"""CRM Dashboard data (Desk page ``crm-dashboard``). Read-only.
+"""CRM Dashboard data (Desk page ``reckon-crm-dashboard``). Read-only.
 
 Every read goes through ``frappe.get_list``, so each person sees only what the normal permission rules give them:
 leads, deals and organizations of their own company, their own or their team's visits and tasks. CRM Call Log has no

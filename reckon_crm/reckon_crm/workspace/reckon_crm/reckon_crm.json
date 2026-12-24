@@ -42,7 +42,7 @@
   {
    "color": "Blue",
    "label": "Dashboard",
-   "link_to": "crm-dashboard",
+   "link_to": "reckon-crm-dashboard",
    "type": "Page"
   },
   {
