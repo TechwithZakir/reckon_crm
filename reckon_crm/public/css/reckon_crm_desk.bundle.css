@@ -38,3 +38,7 @@
 	.reckon-crm-visit-who { grid-area: who; }
 	.reckon-crm-visit-go { grid-area: go; justify-self: end; }
 }
+
+/* Lead form: the Person and Others tabs shown under Details */
+.reckon-crm-merged-head { margin: 18px 0 2px; padding: 12px 20px 6px; border-top: 1px solid var(--border-color, #e6ecf3);
+	color: var(--text-muted, #65728e); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }

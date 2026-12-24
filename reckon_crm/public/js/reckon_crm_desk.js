@@ -456,6 +456,8 @@
 	// Connections dashboard) holds the Visits section, so it is named "Visits" and moved last, and the doctype's own
 	// "Details" tab comes first and opens by default. Done once per form layout; the tabs array is reordered too, so
 	// Frappe opens the new first tab when another record is loaded into the same form.
+	const MERGED_TABS = ["Person", "Others"];
+
 	function arrangeReferenceTabs(frm) {
 		const layout = frm.layout;
 		if (!layout || !layout.tabs || layout.__reckonTabs) return;
@@ -472,6 +474,19 @@
 		auto.tab_link.appendTo(links);
 		auto.wrapper.appendTo(panes);
 		layout.tabs = [...(details ? [details] : []), ...rest, auto];
+		// One page to enter and update: the "Person" and "Others" tabs are shown in order under Details, each under a
+		// small heading, and their own tabs are hidden. A jump to one of them (a missing mandatory field, say) opens
+		// Details instead, since that is where their fields now are.
+		if (details) {
+			for (const tab of layout.tabs.filter((t) => t.df && MERGED_TABS.includes(t.df.label))) {
+				$(`<div class="reckon-crm-merged-head">${esc(__(tab.df.label))}</div>`).appendTo(details.wrapper);
+				tab.wrapper.children().appendTo(details.wrapper);
+				tab.df.hidden = 1;
+				tab.tab_link.addClass("hide");
+				tab.wrapper.addClass("hide");
+				tab.set_active = () => details.set_active();
+			}
+		}
 		if (wasActive) {
 			const first = layout.tabs.find((t) => t !== auto && !t.is_hidden?.());
 			if (first) first.set_active();

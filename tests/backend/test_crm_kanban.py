@@ -41,6 +41,9 @@ class KanbanTests(unittest.TestCase):
         self.assertIn("function arrangeReferenceTabs", js)
         self.assertIn('"__details"', js)
         self.assertIn('__("Visits")', js)
+        # Person and Others are shown under Details, so a lead is entered on one page.
+        self.assertIn('const MERGED_TABS = ["Person", "Others"]', js)
+        self.assertIn("tab.set_active = () => details.set_active()", js)
 
 
 if __name__ == "__main__":
