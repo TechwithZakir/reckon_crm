@@ -88,6 +88,16 @@ class PageTests(unittest.TestCase):
         meta = json.loads((PAGE / "reckon_crm_dashboard.json").read_text())
         self.assertNotIn(meta["name"], {"crm-dashboard", "crm-lead", "crm-deal", "crm-field-visit"})
 
+    def test_sidebar_and_workspace_are_newer_than_the_page(self):
+        # Migrate re-imports a Sidebar or Workspace only when its file's `modified` is newer than the site's copy, so a
+        # link change without a newer date never reaches a site (the Dashboard item kept the old crm-dashboard link).
+        page = json.loads((PAGE / "reckon_crm_dashboard.json").read_text())
+        for path in ("sidebar/reckon_crm/reckon_crm.json", "workspace/reckon_crm/reckon_crm.json"):
+            doc = json.loads((ROOT / "reckon_crm/reckon_crm" / path).read_text())
+            self.assertGreaterEqual(doc["modified"], "2026-12-24 17:30:00", path)
+            self.assertNotIn("crm-dashboard", {i.get("link_to") for i in doc.get("items", doc.get("shortcuts", []))})
+        self.assertEqual(page["name"], "reckon-crm-dashboard")
+
     def test_dashboard_is_the_landing_page(self):
         from reckon_crm.redirects import resolve
         from reckon_crm.saas_constants import HOME_ROUTE
