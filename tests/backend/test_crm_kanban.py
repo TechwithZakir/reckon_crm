@@ -44,6 +44,15 @@ class KanbanTests(unittest.TestCase):
         # Person and Others are shown under Details, so a lead is entered on one page.
         self.assertIn('const MERGED_TABS = ["Person", "Others"]', js)
         self.assertIn("tab.set_active = () => details.set_active()", js)
+        # Lead Details is one simple form: Lead, Person and Company cards.
+        for card in ('["Lead", [', '["Person", [', '["Company", ['):
+            self.assertIn(card, js)
+        self.assertIn('if (frm.doctype === "CRM Lead") leadSimpleForm(frm, details)', js)
+        # Tasks, Notes and Call Logs tabs (with "Log a call") on Lead and Deal, made as real Frappe tabs.
+        for label in ('label: "Tasks"', 'label: "Notes"', 'label: "Call Logs", doctype: "CRM Call Log", add: "Log a call"'):
+            self.assertIn(label, js)
+        self.assertIn("layout.make_tab(", js)
+        self.assertIn('telephony_medium: "Manual"', js)
 
 
 if __name__ == "__main__":

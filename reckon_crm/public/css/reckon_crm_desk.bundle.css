@@ -42,3 +42,21 @@
 /* Lead form: the Person and Others tabs shown under Details */
 .reckon-crm-merged-head { margin: 18px 0 2px; padding: 12px 20px 6px; border-top: 1px solid var(--border-color, #e6ecf3);
 	color: var(--text-muted, #65728e); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Lead Details as one simple form: Lead, Person and Company cards */
+.reckon-crm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+.reckon-crm-grid > .frappe-control { min-width: 0; }
+.reckon-crm-grid > .reckon-crm-wide { grid-column: 1 / -1; }
+.reckon-crm-card .section-head { padding-bottom: 4px; }
+.form-section.reckon-crm-emptied { display: none !important; }
+@media (max-width: 640px) { .reckon-crm-grid { grid-template-columns: 1fr; } }
+
+.reckon-crm-card .section-body { display: block; width: 100%; }
+.reckon-crm-grid { width: 100%; }
+/* Lead and Deal activity tabs: Tasks, Notes, Call Logs */
+.reckon-crm-activity { padding: 16px 20px; }
+.reckon-crm-activity-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.reckon-crm-activity-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0;
+	border-bottom: 1px solid var(--border-color, #edf1f6); font-size: 13px; }
+.reckon-crm-activity-note { display: block; }
+.reckon-crm-activity-note p { margin: 4px 0 0; color: var(--text-color, #2a3a5c); white-space: pre-line; }

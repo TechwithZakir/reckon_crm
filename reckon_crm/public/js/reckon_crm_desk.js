@@ -458,6 +458,44 @@
 	// Frappe opens the new first tab when another record is loaded into the same form.
 	const MERGED_TABS = ["Person", "Others"];
 
+	// The lead's Details page as one simple form: Lead, Person and Company cards, two columns each. Fields are moved,
+	// not copied, so everything Frappe does with them (depends_on, mandatory, saving) still works. Fields not listed
+	// (Sales Agent, the series, and anything a site adds) stay below in their own sections; a section the move left
+	// with nothing to show is hidden. Wide fields take the full row.
+	const LEAD_CARDS = [
+		["Lead", ["status", "source", "lead_owner", "rsa_company"]],
+		["Person", ["salutation", "first_name", "middle_name", "last_name", "lead_name", "email", "mobile_no", "phone",
+			"gender", "job_title"]],
+		["Company", ["organization", "website", "industry", "territory", "no_of_employees", "annual_revenue", "linkedin",
+			"twitter", "facebook", "organization_logo", "company_description"]],
+	];
+	const WIDE_FIELDS = ["organization_logo", "company_description"];
+
+	function leadSimpleForm(frm, details) {
+		const moved = new Set();
+		const $cards = $(`<div class="reckon-crm-cards"></div>`).prependTo(details.wrapper);
+		for (const [title, fields] of LEAD_CARDS) {
+			const present = fields.filter((f) => frm.fields_dict[f] && frm.fields_dict[f].$wrapper);
+			if (!present.length) continue;
+			const $card = $(`<div class="form-section card-section visible-section reckon-crm-card">
+				<div class="section-head">${esc(__(title))}</div><div class="section-body"><div class="reckon-crm-grid"></div></div></div>`)
+				.appendTo($cards);
+			const $grid = $card.find(".reckon-crm-grid");
+			for (const f of present) {
+				frm.fields_dict[f].$wrapper.toggleClass("reckon-crm-wide", WIDE_FIELDS.includes(f)).appendTo($grid);
+				moved.add(f);
+			}
+		}
+		details.wrapper.find(".reckon-crm-merged-head").remove();
+		// Hide a section whose remaining fields are all hidden by definition (the series, hidden flags).
+		for (const section of frm.layout.sections || []) {
+			if (!section.wrapper || $.contains($cards[0], section.wrapper[0])) continue;
+			const left = (section.fields_list || []).filter((c) => c.df && !moved.has(c.df.fieldname) && !c.df.hidden
+				&& !["Column Break", "Section Break", "Tab Break"].includes(c.df.fieldtype));
+			if (!left.length && $(details.wrapper).has(section.wrapper).length) section.wrapper.addClass("reckon-crm-emptied");
+		}
+	}
+
 	function arrangeReferenceTabs(frm) {
 		const layout = frm.layout;
 		if (!layout || !layout.tabs || layout.__reckonTabs) return;
@@ -486,6 +524,7 @@
 				tab.wrapper.addClass("hide");
 				tab.set_active = () => details.set_active();
 			}
+			if (frm.doctype === "CRM Lead") leadSimpleForm(frm, details);
 		}
 		if (wasActive) {
 			const first = layout.tabs.find((t) => t !== auto && !t.is_hidden?.());
@@ -493,8 +532,161 @@
 		}
 	}
 
+	// ---- Activity tabs on Lead and Deal: Tasks, Notes, Call Logs (just before Visits) ----
+	// Real Frappe tabs (layout.make_tab), so switching, the URL hash and hiding work as for the doctype's own tabs.
+	// Each lists the records that point at this lead or deal (reference_doctype / reference_docname), read with the
+	// person's own permissions, and has one add button. A new record lands in the same company through the normal
+	// scoping hooks.
+	const ACTIVITIES = [
+		{ key: "tasks", label: "Tasks", doctype: "CRM Task", add: "New task",
+			fields: ["name", "title", "status", "priority", "due_date", "assigned_to"] },
+		{ key: "notes", label: "Notes", doctype: "FCRM Note", add: "Add note",
+			fields: ["name", "title", "content", "owner", "creation"] },
+		{ key: "calls", label: "Call Logs", doctype: "CRM Call Log", add: "Log a call",
+			fields: ["name", "type", "status", "duration", "start_time", "creation", "caller", "receiver", "from", "to"] },
+	];
+	const ACTIVITY_DOCTYPES = ["CRM Lead", "CRM Deal"];
+
+	function durationText(seconds) {
+		const s = Math.round(Number(seconds) || 0);
+		if (!s) return "";
+		const m = Math.floor(s / 60);
+		return m ? `${m} min${s % 60 ? ` ${s % 60} s` : ""}` : `${s} s`;
+	}
+
+	function activityTabs(frm) {
+		const layout = frm.layout;
+		if (!ACTIVITY_DOCTYPES.includes(frm.doctype) || !layout || !layout.make_tab) return;
+		if (!layout.__reckonActivity) {
+			layout.__reckonActivity = {};
+			const visits = layout.tabs.find((t) => t.df && t.df.fieldname === "__details");
+			const { section, current_tab } = layout;
+			for (const a of ACTIVITIES) {
+				const tab = layout.make_tab({ fieldtype: "Tab Break", fieldname: `reckon_${a.key}`, label: __(a.label) });
+				const $box = $(`<div class="form-section card-section visible-section reckon-crm-activity">
+					<div class="reckon-crm-activity-head"><span class="text-muted"></span>
+					<button class="btn btn-xs btn-primary">${esc(__(a.add))}</button></div>
+					<div class="reckon-crm-activity-list"></div></div>`).appendTo(tab.wrapper);
+				$box.find("button").on("click", () => addActivity(frm, a));
+				layout.__reckonActivity[a.key] = { tab, $box };
+				if (visits) { tab.tab_link.insertBefore(visits.tab_link); tab.wrapper.insertBefore(visits.wrapper); }
+			}
+			layout.section = section;
+			layout.current_tab = current_tab;
+			if (visits) layout.tabs = [...layout.tabs.filter((t) => t !== visits), visits];
+		}
+		for (const a of ACTIVITIES) {
+			const { tab } = layout.__reckonActivity[a.key];
+			tab.df.hidden = frm.doc.__islocal ? 1 : 0;
+			tab.refresh();
+			if (!frm.doc.__islocal) loadActivity(frm, a);
+		}
+	}
+
+	function activityRow(a, r) {
+		const open = (label) => `<a href="/desk/${frappe.router.slug(a.doctype)}/${encodeURIComponent(r.name)}">${esc(label || r.name)}</a>`;
+		const when = (v) => (v ? esc(frappe.datetime.str_to_user(v)) : "");
+		if (a.key === "tasks") {
+			return `<div class="reckon-crm-activity-row"><span class="indicator-pill ${r.status === "Done" ? "green" : r.status === "Canceled" ? "gray" : "blue"}">${esc(__(r.status || "Todo"))}</span>
+				<b>${open(r.title)}</b><span class="text-muted">${r.due_date ? `${esc(__("Due"))} ${when(r.due_date)}` : ""}</span>
+				<span class="text-muted">${esc(__(r.priority || ""))}</span><span class="text-muted">${esc(r.assigned_to || "")}</span></div>`;
+		}
+		if (a.key === "notes") {
+			const text = $("<div>").html(r.content || "").text().trim();
+			return `<div class="reckon-crm-activity-row reckon-crm-activity-note"><b>${open(r.title)}</b>
+				<span class="text-muted">${esc(r.owner)} · ${when(r.creation)}</span><p>${esc(text.slice(0, 300))}${text.length > 300 ? "…" : ""}</p></div>`;
+		}
+		return `<div class="reckon-crm-activity-row"><span class="indicator-pill ${r.status === "Completed" ? "green" : "orange"}">${esc(__(r.status || ""))}</span>
+			<b>${open(`${__(r.type || "Call")} · ${r.type === "Incoming" ? r.from || "" : r.to || ""}`)}</b>
+			<span class="text-muted">${when(r.start_time || r.creation)}</span><span class="text-muted">${esc(durationText(r.duration))}</span>
+			<span class="text-muted">${esc(r.caller || r.receiver || "")}</span></div>`;
+	}
+
+	async function loadActivity(frm, a) {
+		const { tab, $box } = frm.layout.__reckonActivity[a.key];
+		const docname = frm.doc.name;
+		let rows = [];
+		try {
+			rows = await frappe.db.get_list(a.doctype, { fields: a.fields, order_by: "creation desc", limit: 50,
+				filters: { reference_doctype: frm.doctype, reference_docname: docname } });
+		} catch (e) {
+			rows = [];
+		}
+		if (frm.doc.name !== docname) return; // another record was opened meanwhile
+		tab.tab_link.find(".nav-link").text(rows.length ? `${__(a.label)} (${rows.length})` : __(a.label));
+		$box.find(".reckon-crm-activity-head .text-muted").text(rows.length ? "" : __("Nothing yet."));
+		$box.find(".reckon-crm-activity-list").html(rows.map((r) => activityRow(a, r)).join(""));
+	}
+
+	function activityPhone(frm) {
+		return frm.doc.mobile_no || frm.doc.phone || "";
+	}
+
+	function addActivity(frm, a) {
+		const ref = { reference_doctype: frm.doctype, reference_docname: frm.doc.name };
+		const done = (message) => { frappe.show_alert({ message, indicator: "green" }); loadActivity(frm, a); };
+		const fail = (e) => frappe.msgprint((e && e.message) || __("Could not save."));
+		if (a.key === "tasks") {
+			const d = new frappe.ui.Dialog({ title: __("New task"), fields: [
+				{ fieldname: "title", fieldtype: "Data", label: __("Title"), reqd: 1 },
+				{ fieldname: "due_date", fieldtype: "Datetime", label: __("Due") },
+				{ fieldname: "assigned_to", fieldtype: "Link", options: "User", label: __("Assigned to"), default: frappe.session.user },
+				{ fieldname: "col", fieldtype: "Column Break" },
+				{ fieldname: "status", fieldtype: "Select", label: __("Status"), options: "Backlog\nTodo\nIn Progress\nDone\nCanceled", default: "Todo" },
+				{ fieldname: "priority", fieldtype: "Select", label: __("Priority"), options: "Low\nMedium\nHigh", default: "Medium" },
+				{ fieldname: "sec", fieldtype: "Section Break" },
+				{ fieldname: "description", fieldtype: "Text Editor", label: __("Description") },
+			], primary_action_label: __("Save"), primary_action: (v) => {
+				frappe.db.insert({ doctype: "CRM Task", ...ref, ...v }).then(() => { d.hide(); done(__("Task added")); }, fail);
+			} });
+			return d.show();
+		}
+		if (a.key === "notes") {
+			const d = new frappe.ui.Dialog({ title: __("Add note"), fields: [
+				{ fieldname: "title", fieldtype: "Data", label: __("Title"), reqd: 1 },
+				{ fieldname: "content", fieldtype: "Text Editor", label: __("Note") },
+			], primary_action_label: __("Save"), primary_action: (v) => {
+				frappe.db.insert({ doctype: "FCRM Note", ...ref, ...v }).then(() => { d.hide(); done(__("Note added")); }, fail);
+			} });
+			return d.show();
+		}
+		const d = new frappe.ui.Dialog({ title: __("Log a call"), fields: [
+			{ fieldname: "type", fieldtype: "Select", label: __("Call"), options: "Outgoing\nIncoming", default: "Outgoing", reqd: 1 },
+			{ fieldname: "phone", fieldtype: "Data", label: __("Phone number"), default: activityPhone(frm), reqd: 1 },
+			{ fieldname: "status", fieldtype: "Select", label: __("Result"), reqd: 1, default: "Completed",
+				options: "Completed\nNo Answer\nBusy\nFailed\nCanceled" },
+			{ fieldname: "col", fieldtype: "Column Break" },
+			{ fieldname: "start_time", fieldtype: "Datetime", label: __("When"), default: frappe.datetime.now_datetime() },
+			{ fieldname: "minutes", fieldtype: "Float", label: __("Duration (minutes)") },
+			{ fieldname: "sec", fieldtype: "Section Break" },
+			{ fieldname: "note", fieldtype: "Small Text", label: __("What was said (saved as a note)") },
+		], primary_action_label: __("Save"), primary_action: async (v) => {
+			const me = frappe.session.user;
+			const outgoing = v.type === "Outgoing";
+			try {
+				let note;
+				if ((v.note || "").trim()) {
+					note = (await frappe.db.insert({ doctype: "FCRM Note", ...ref, title: __("Call: {0}", [v.phone]),
+						content: frappe.utils.escape_html(v.note).replace(/\n/g, "<br>") })).name;
+				}
+				const id = `CALL-${frappe.datetime.now_datetime().replace(/\D/g, "")}-${Math.random().toString(36).slice(2, 7)}`;
+				await frappe.db.insert({ doctype: "CRM Call Log", id, ...ref, telephony_medium: "Manual", medium: "Manual",
+					type: v.type, status: v.status, start_time: v.start_time, duration: Math.round((v.minutes || 0) * 60),
+					from: outgoing ? me : v.phone, to: outgoing ? v.phone : me,
+					caller: outgoing ? me : null, receiver: outgoing ? null : me, note });
+				d.hide();
+				done(__("Call logged"));
+				if (note) loadActivity(frm, ACTIVITIES.find((x) => x.key === "notes"));
+			} catch (e) {
+				fail(e);
+			}
+		} });
+		d.show();
+	}
+
 	function refreshReferenceForm(frm) {
 		arrangeReferenceTabs(frm);
+		activityTabs(frm);
 		if (frm.doc.__islocal) return;
 		const group = __("Field Visits");
 		const ref = { doctype: frm.doctype, name: frm.doc.name };
