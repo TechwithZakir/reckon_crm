@@ -1,7 +1,7 @@
 {
  "app": "reckon_crm",
  "charts": [],
- "content": "[{\"id\": \"rc_h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reckon CRM</b></span>\", \"col\": 12}}, {\"id\": \"rc_s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Leads\", \"col\": 3}}, {\"id\": \"rc_s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Deals\", \"col\": 3}}, {\"id\": \"rc_s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Organizations\", \"col\": 3}}, {\"id\": \"rc_s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Contacts\", \"col\": 3}}, {\"id\": \"rc_s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tasks\", \"col\": 3}}, {\"id\": \"rc_s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Field Visits\", \"col\": 3}}, {\"id\": \"rc_s6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Customer Locations\", \"col\": 3}}, {\"id\": \"rc_s7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Settings\", \"col\": 3}}]",
+ "content": "[{\"id\": \"rc_h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reckon CRM</b></span>\", \"col\": 12}}, {\"id\": \"rc_sd\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Dashboard\", \"col\": 3}}, {\"id\": \"rc_s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Leads\", \"col\": 3}}, {\"id\": \"rc_s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Deals\", \"col\": 3}}, {\"id\": \"rc_s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Organizations\", \"col\": 3}}, {\"id\": \"rc_s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Contacts\", \"col\": 3}}, {\"id\": \"rc_s4\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Tasks\", \"col\": 3}}, {\"id\": \"rc_s5\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Field Visits\", \"col\": 3}}, {\"id\": \"rc_s6\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Customer Locations\", \"col\": 3}}, {\"id\": \"rc_s7\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Settings\", \"col\": 3}}]",
  "custom_blocks": [],
  "docstatus": 0,
  "doctype": "Workspace",
@@ -12,7 +12,7 @@
  "is_hidden": 0,
  "label": "Reckon CRM",
  "links": [],
- "modified": "2026-12-24 12:00:00.000000",
+ "modified": "2026-12-24 15:00:00.000000",
  "module": "Reckon CRM",
  "name": "Reckon CRM",
  "number_cards": [],
@@ -39,6 +39,12 @@
  ],
  "sequence_id": 30.0,
  "shortcuts": [
+  {
+   "color": "Blue",
+   "label": "Dashboard",
+   "link_to": "crm-dashboard",
+   "type": "Page"
+  },
   {
    "color": "Blue",
    "doc_view": "List",

@@ -12,7 +12,7 @@ const read = (path) => fs.readFileSync(new URL(path, root), 'utf8')
 
 test('coordinates are checked before anything is drawn', () => {
   assert.deepEqual(desk.validCoordinates('23.8', '90.4'), { lat: 23.8, lon: 90.4 })
-  for (const [lat, lon] of [['', '90'], [null, 1], [91, 0], [0, 181], ['x', 1], [undefined, undefined]]) {
+  for (const [lat, lon] of [['', '90'], [null, 1], [91, 0], [0, 181], ['x', 1], [undefined, undefined], [0, 0]]) {
     assert.equal(desk.validCoordinates(lat, lon), null)
   }
   assert.match(desk.osmLink(23.8, 90.4), /^https:\/\/www\.openstreetmap\.org\/\?mlat=23\.8&mlon=90\.4/)
@@ -48,13 +48,15 @@ test('distance is shown only when it was verified against a location', () => {
 test('map points: customer with radius, then check-in and check-out', () => {
   const visit = { checkin_time: 'a', checkin_latitude: 23.81, checkin_longitude: 90.41,
     checkout_time: 'b', checkout_latitude: 23.82, checkout_longitude: 90.42,
-    location_latitude: 23.8, location_longitude: 90.4, allowed_radius: 100 }
+    customer_location: 'L1', location_latitude: 23.8, location_longitude: 90.4, allowed_radius: 100 }
   const points = desk.visitPoints(visit)
   assert.deepEqual(points.map((p) => p.kind), ['customer', 'checkin', 'checkout'])
   assert.equal(points[0].radius, 100)
   const planned = desk.visitPoints({}, { latitude: 1, longitude: 2, geofence_radius: 50, location_name: 'Shop' })
   assert.deepEqual(planned, [{ kind: 'customer', label: 'Shop', lat: 1, lon: 2, radius: 50 }])
   assert.deepEqual(desk.visitPoints({ checkin_time: 'a', checkin_latitude: null, checkin_longitude: null }), [])
+  // No customer location on the visit: its empty location fields (0, 0) are not drawn.
+  assert.deepEqual(desk.visitPoints({ location_latitude: 0, location_longitude: 0, allowed_radius: 0 }).length, 0)
 })
 
 test('the schedule dialog sends only the fields the server accepts', () => {

@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 DESK_HOME = "/desk/reckon-crm"
+DASHBOARD = f"{DESK_HOME}/crm-dashboard"
 
 # Frappe CRM list name in /crm -> the Desk route of its DocType.
 LISTS = (
@@ -33,7 +34,7 @@ def _rule(source: str, target: str) -> dict:
 
 
 def build_redirects() -> list[dict]:
-    rules = [_rule("/crm", DESK_HOME), _rule("/crm/dashboard", DESK_HOME)]
+    rules = [_rule("/crm", DASHBOARD), _rule("/crm/dashboard", DASHBOARD)]
     for old, route in LISTS:
         rules.append(_rule(rf"/crm/{old}/view(/.*)?", f"{DESK_HOME}/{route}"))
         rules.append(_rule(rf"/crm/{old}/?", f"{DESK_HOME}/{route}"))
@@ -44,7 +45,7 @@ def build_redirects() -> list[dict]:
         _rule(r"/crm/visits(/.*)?", f"{DESK_HOME}/crm-field-visit"),
         _rule(r"/crm/visit-settings(/.*)?", f"{DESK_HOME}/reckon-crm-settings"),
         _rule(r"/crm/data-import(/.*)?", f"{DESK_HOME}/data-import"),
-        _rule(r"/crm/(.*)", DESK_HOME),
+        _rule(r"/crm/(.*)", DASHBOARD),
     ]
     return rules
 

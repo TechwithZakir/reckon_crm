@@ -7,7 +7,7 @@
 	padding: var(--padding-md, 14px);
 }
 .reckon-crm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.reckon-crm-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 16px; margin: 0 0 8px; }
+.reckon-crm-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 16px; margin: 0 0 8px; }
 .reckon-crm-facts dt { font-size: var(--text-xs, 11px); color: var(--text-muted, #6b7280); font-weight: 500; }
 .reckon-crm-facts dd { margin: 2px 0 0; color: var(--text-color, #111827); }
 .reckon-crm-note { color: var(--text-muted, #6b7280); font-size: var(--text-sm, 12px); margin: 6px 0; }

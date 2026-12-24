@@ -6,6 +6,7 @@ from reckon_crm.saas_constants import (
     ADMIN_ROLE,
     DESK_DOCTYPES,
     DESK_GUARD,
+    DESK_PAGES,
     DESK_WORKSPACES,
     HOME_ROUTE,
     MODULE_FEATURES,
@@ -32,6 +33,7 @@ def get_module_definition() -> dict:
         "desk_guard": DESK_GUARD,
         "desk_doctypes": list(DESK_DOCTYPES),
         "desk_workspaces": list(DESK_WORKSPACES),
+        "desk_pages": list(DESK_PAGES),
         # The platform creates per-company roles and reconciles team access for these.
         "tenant_role_prefix": "Reckon CRM",
         "tenant_doctypes": list(TENANT_OWNED_DOCTYPES),

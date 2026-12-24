@@ -4,8 +4,10 @@ MODULE_KEY = "crm"
 MODULE_LABEL = "Reckon CRM"
 # Reckon CRM's Desk sidebar and workspace are both called "Reckon CRM" (URL segment reckon-crm).
 DESK_SIDEBAR = "Reckon CRM"
-WORKSPACE = "desk/reckon-crm"
-HOME_ROUTE = "/desk/reckon-crm"
+# The CRM Dashboard page is where people land (like the Accounts Dashboard); the sidebar segment comes first.
+DASHBOARD_PAGE = "crm-dashboard"
+WORKSPACE = f"desk/reckon-crm/{DASHBOARD_PAGE}"
+HOME_ROUTE = f"/desk/reckon-crm/{DASHBOARD_PAGE}"
 
 ADMIN_ROLE = "Reckon CRM Admin"
 USER_ROLE = "Reckon CRM User"
@@ -28,3 +30,4 @@ DESK_GUARD = True
 # permission_query_conditions in hooks.py), so a CRM-only tenant can open them on Desk.
 DESK_DOCTYPES = TENANT_OWNED_DOCTYPES + ("CRM Task", "FCRM Note", "CRM Field Visit", "CRM Customer Location")
 DESK_WORKSPACES = ("CRM", DESK_SIDEBAR)
+DESK_PAGES = (DASHBOARD_PAGE,)

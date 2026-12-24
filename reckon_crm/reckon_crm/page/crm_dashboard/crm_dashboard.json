@@ -1,0 +1,28 @@
+{
+ "doctype": "Page",
+ "icon": "dashboard",
+ "module": "Reckon CRM",
+ "name": "crm-dashboard",
+ "page_name": "crm-dashboard",
+ "roles": [
+  {
+   "role": "Sales User"
+  },
+  {
+   "role": "Sales Manager"
+  },
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Reckon CRM User"
+  },
+  {
+   "role": "Reckon CRM Admin"
+  }
+ ],
+ "standard": "Yes",
+ "title": "CRM Dashboard",
+ "modified": "2026-12-24 12:00:00.000000",
+ "owner": "Administrator"
+}

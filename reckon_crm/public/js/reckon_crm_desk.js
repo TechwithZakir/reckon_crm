@@ -17,6 +17,7 @@
 		if ([latitude, longitude].some((v) => v === null || v === undefined || String(v).trim() === "")) return null;
 		const lat = Number(latitude), lon = Number(longitude);
 		if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+		if (lat === 0 && lon === 0) return null; // an empty Float field reads as 0, never a real place here
 		return { lat, lon };
 	}
 
@@ -60,7 +61,7 @@
 		const v = visit || {};
 		const points = [];
 		const customer = location ? validCoordinates(location.latitude, location.longitude)
-			: validCoordinates(v.location_latitude, v.location_longitude);
+			: v.customer_location ? validCoordinates(v.location_latitude, v.location_longitude) : null;
 		if (customer) {
 			points.push({ kind: "customer", label: (location && location.location_name) || "Customer location", ...customer,
 				radius: Number((location && location.geofence_radius) || v.allowed_radius) || 0 });
