@@ -62,6 +62,18 @@ is not a published release. Preserve previous entries when adding new versions.
   and workers restarted; `/crm` opens the CRM Dashboard there with live figures.
 - A Sidebar or Workspace change reaches a site only when its file's `modified` is newer; 047d99e bumped both after the
   dashboard rename, and a test now checks it.
+- Lead form, 7adf893 to b148140: the lead's Details tab is one simple form in three two-column cards: Lead (status,
+  source, owner, company), Person (name, email, phones, gender, job title) and Company (organization, website, industry,
+  territory, size, revenue, social links, logo, description). Sections left empty are hidden.
+- Lead and Deal get **Tasks**, **Notes** and **Call Logs** tabs, real Frappe tabs listing the records linked to that lead
+  or deal (read with the person's own permissions, count on the tab), with **New task**, **Add note** and **Log a call**.
+  Log a call saves a Manual call log (their number and your number, since both ends must be phone numbers; result,
+  time, minutes) and, if text is given, a linked note after the call. Tab order: Details, Tasks, Notes, Call Logs,
+  Visits, then Products, SLA, Log, Syncing.
+- Newer Frappe CRM (RDBL, 16.x) starts the lead with its own Person tab, so Frappe makes no automatic first tab; the
+  script then makes a "Visits" tab itself (b148140). Deployed 2026-12-24 to the shared bench and RDBL (backups first;
+  RDBL builds need `nvm use 24`) and checked on app.reckon.tech and RDBL. On erpdev a test task, call and note were
+  added to CRM-LEAD-2026-00052.
 
 ### Lost Reason on Create Lead
 
