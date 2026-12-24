@@ -652,7 +652,9 @@
 		}
 		const d = new frappe.ui.Dialog({ title: __("Log a call"), fields: [
 			{ fieldname: "type", fieldtype: "Select", label: __("Call"), options: "Outgoing\nIncoming", default: "Outgoing", reqd: 1 },
-			{ fieldname: "phone", fieldtype: "Data", label: __("Phone number"), default: activityPhone(frm), reqd: 1 },
+			{ fieldname: "phone", fieldtype: "Data", label: __("Their number"), default: activityPhone(frm), reqd: 1 },
+			{ fieldname: "my_phone", fieldtype: "Data", label: __("Your number"), reqd: 1,
+				description: __("Both ends of a call are kept as phone numbers.") },
 			{ fieldname: "status", fieldtype: "Select", label: __("Result"), reqd: 1, default: "Completed",
 				options: "Completed\nNo Answer\nBusy\nFailed\nCanceled" },
 			{ fieldname: "col", fieldtype: "Column Break" },
@@ -664,16 +666,18 @@
 			const me = frappe.session.user;
 			const outgoing = v.type === "Outgoing";
 			try {
+				// The call first, then its note, so a refused call leaves no stray note behind.
+				const id = `CALL-${frappe.datetime.now_datetime().replace(/\D/g, "")}-${Math.random().toString(36).slice(2, 7)}`;
+				const call = await frappe.db.insert({ doctype: "CRM Call Log", id, ...ref, telephony_medium: "Manual",
+					medium: "Manual", type: v.type, status: v.status, start_time: v.start_time,
+					duration: Math.round((v.minutes || 0) * 60), from: outgoing ? v.my_phone : v.phone,
+					to: outgoing ? v.phone : v.my_phone, caller: outgoing ? me : null, receiver: outgoing ? null : me });
 				let note;
 				if ((v.note || "").trim()) {
 					note = (await frappe.db.insert({ doctype: "FCRM Note", ...ref, title: __("Call: {0}", [v.phone]),
 						content: frappe.utils.escape_html(v.note).replace(/\n/g, "<br>") })).name;
+					await frappe.db.set_value("CRM Call Log", call.name, "note", note);
 				}
-				const id = `CALL-${frappe.datetime.now_datetime().replace(/\D/g, "")}-${Math.random().toString(36).slice(2, 7)}`;
-				await frappe.db.insert({ doctype: "CRM Call Log", id, ...ref, telephony_medium: "Manual", medium: "Manual",
-					type: v.type, status: v.status, start_time: v.start_time, duration: Math.round((v.minutes || 0) * 60),
-					from: outgoing ? me : v.phone, to: outgoing ? v.phone : me,
-					caller: outgoing ? me : null, receiver: outgoing ? null : me, note });
 				d.hide();
 				done(__("Call logged"));
 				if (note) loadActivity(frm, ACTIVITIES.find((x) => x.key === "notes"));
@@ -682,6 +686,10 @@
 			}
 		} });
 		d.show();
+		frappe.db.get_value("User", frappe.session.user, ["mobile_no", "phone"]).then((r) => {
+			const mine = r && r.message && (r.message.mobile_no || r.message.phone);
+			if (mine && !d.get_value("my_phone")) d.set_value("my_phone", mine);
+		});
 	}
 
 	function refreshReferenceForm(frm) {
