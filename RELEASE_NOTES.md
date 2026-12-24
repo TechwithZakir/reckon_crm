@@ -57,7 +57,11 @@ is not a published release. Preserve previous entries when adding new versions.
   `reckon-crm-dashboard`, because `crm-dashboard` is the Desk route of Frappe CRM's own CRM Dashboard DocType.
 - Deployed 2026-12-24 to erpdev, distribution.reckon.tech and erp.reckon.tech (backups before each step) and checked in
   the browser on erpdev: dashboard with live figures, both Kanban boards, the single Details page.
-- erpdev, distribution.reckon.tech and erp.reckon.tech share one bench. RDBL is deployed only after the owner's go-ahead.
+- erpdev, distribution.reckon.tech and erp.reckon.tech share one bench. RDBL (reckonerp.rdblbd.com) was deployed on
+  2026-12-24 at 047d99e after the owner's go-ahead, from 0.3.0 (89ce03a), with a database and config backup first; web
+  and workers restarted; `/crm` opens the CRM Dashboard there with live figures.
+- A Sidebar or Workspace change reaches a site only when its file's `modified` is newer; 047d99e bumped both after the
+  dashboard rename, and a test now checks it.
 
 ### Lost Reason on Create Lead
 
