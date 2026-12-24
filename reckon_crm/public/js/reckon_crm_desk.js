@@ -569,11 +569,17 @@
 					<div class="reckon-crm-activity-list"></div></div>`).appendTo(tab.wrapper);
 				$box.find("button").on("click", () => addActivity(frm, a));
 				layout.__reckonActivity[a.key] = { tab, $box };
-				if (visits) { tab.tab_link.insertBefore(visits.tab_link); tab.wrapper.insertBefore(visits.wrapper); }
 			}
 			layout.section = section;
 			layout.current_tab = current_tab;
-			if (visits) layout.tabs = [...layout.tabs.filter((t) => t !== visits), visits];
+			// Order: Details, Tasks, Notes, Call Logs, Visits, then the doctype's other tabs (Products, SLA, Log,
+			// Syncing) at the end. The tab bar, the panes and layout.tabs all follow it.
+			const activity = ACTIVITIES.map((a) => layout.__reckonActivity[a.key].tab);
+			const first = layout.tabs.find((t) => t.df && t.df.label === "Details" && t !== visits);
+			const front = [first, ...activity, visits].filter(Boolean);
+			const ordered = [...front, ...layout.tabs.filter((t) => !front.includes(t))];
+			for (const t of ordered) { t.tab_link.appendTo(t.tab_link.parent()); t.wrapper.appendTo(t.wrapper.parent()); }
+			layout.tabs = ordered;
 		}
 		for (const a of ACTIVITIES) {
 			const { tab } = layout.__reckonActivity[a.key];

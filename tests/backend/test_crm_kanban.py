@@ -52,6 +52,7 @@ class KanbanTests(unittest.TestCase):
         for label in ('label: "Tasks"', 'label: "Notes"', 'label: "Call Logs", doctype: "CRM Call Log", add: "Log a call"'):
             self.assertIn(label, js)
         self.assertIn("layout.make_tab(", js)
+        self.assertIn("const front = [first, ...activity, visits]", js)
         self.assertIn('telephony_medium: "Manual"', js)
 
 
