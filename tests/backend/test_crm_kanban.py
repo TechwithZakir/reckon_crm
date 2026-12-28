@@ -52,6 +52,11 @@ class KanbanTests(unittest.TestCase):
         for label in ('label: "Tasks"', 'label: "Notes"', 'label: "Call Logs", doctype: "CRM Call Log", add: "Log a call"'):
             self.assertIn(label, js)
         self.assertIn("layout.make_tab(", js)
+        # Their sections sit one level below the tab: directly in it, Frappe hides them (no field inside) and the tab
+        # is gone from the second record opened after a page load.
+        self.assertIn('tabSection(tab, "reckon-crm-activity")', js)
+        self.assertIn('tabSection(visits, "reckon-crm-visits-home")', js)
+        self.assertNotRegex(js, r"visible-section[^`]*`\)\.appendTo\((tab|visits)\.wrapper\)")
         self.assertIn("const front = [first, ...activity, visits]", js)
         # Newer Frappe CRM starts the lead with its own Tab Break (no automatic first tab): a Visits tab is made.
         self.assertIn('fieldname: "reckon_visits"', js)

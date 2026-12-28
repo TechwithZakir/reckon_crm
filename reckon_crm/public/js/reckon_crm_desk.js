@@ -502,6 +502,15 @@
 		return (layout.tabs || []).find((t) => t.df && ["__details", "reckon_visits"].includes(t.df.fieldname));
 	}
 
+	// A section for a tab made here, holding a list and no Frappe field. On every refresh Frappe marks a section that
+	// sits directly in a tab and has no field as empty, and then hides the tab: the tabs showed on the first record
+	// opened after a page load and were gone on the next one. One level down, Frappe leaves the section alone.
+	function tabSection(tab, cls) {
+		const $section = $(`<div class="form-section card-section visible-section ${cls}"></div>`);
+		$(`<div class="reckon-crm-tab-body"></div>`).append($section).appendTo(tab.wrapper);
+		return $section;
+	}
+
 	function arrangeReferenceTabs(frm) {
 		const layout = frm.layout;
 		if (!layout || !layout.tabs || !layout.tabs.length || layout.__reckonTabs) return;
@@ -517,7 +526,7 @@
 			layout.section = section;
 			layout.current_tab = current_tab;
 			// A visible section, so Frappe shows the tab; the Visits section goes inside it.
-			const $home = $(`<div class="form-section card-section visible-section reckon-crm-visits-home"></div>`).appendTo(visits.wrapper);
+			const $home = tabSection(visits, "reckon-crm-visits-home");
 			frm.$wrapper.find('[id^="reckon-crm-visits-"]').appendTo($home);
 		}
 		const details = layout.tabs.find((t) => t !== visits && t.df && t.df.label === "Details");
@@ -578,10 +587,10 @@
 			const { section, current_tab } = layout;
 			for (const a of ACTIVITIES) {
 				const tab = layout.make_tab({ fieldtype: "Tab Break", fieldname: `reckon_${a.key}`, label: __(a.label) });
-				const $box = $(`<div class="form-section card-section visible-section reckon-crm-activity">
-					<div class="reckon-crm-activity-head"><span class="text-muted"></span>
+				const $box = tabSection(tab, "reckon-crm-activity").html(`<div class="reckon-crm-activity-head">
+					<span class="text-muted"></span>
 					<button class="btn btn-xs btn-primary">${esc(__(a.add))}</button></div>
-					<div class="reckon-crm-activity-list"></div></div>`).appendTo(tab.wrapper);
+					<div class="reckon-crm-activity-list"></div>`);
 				$box.find("button").on("click", () => addActivity(frm, a));
 				layout.__reckonActivity[a.key] = { tab, $box };
 			}
@@ -603,6 +612,12 @@
 			tab.df.hidden = frm.doc.__islocal ? 1 : 0;
 			tab.refresh();
 			if (!frm.doc.__islocal) loadActivity(frm, a);
+		}
+		// A new record hides these tabs: when one of them was open, go to the first tab instead of an empty page.
+		const open = layout.tabs.find((t) => t.is_active());
+		if (open && open.hidden) {
+			const first = layout.tabs.find((t) => !t.hidden);
+			if (first) first.set_active();
 		}
 	}
 
