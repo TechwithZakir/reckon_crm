@@ -463,16 +463,24 @@
 	// (Sales Agent, the series, and anything a site adds) stay below in their own sections; a section the move left
 	// with nothing to show is hidden. Wide fields take the full row.
 	const LEAD_CARDS = [
-		["Lead", ["status", "source", "lead_owner", "rsa_company"]],
+		["Lead", ["status", "source", "lead_owner", "organization"]],
 		["Person", ["salutation", "first_name", "middle_name", "last_name", "lead_name", "email", "mobile_no", "phone",
 			"gender", "job_title"]],
-		["Company", ["organization", "website", "industry", "territory", "no_of_employees", "annual_revenue", "linkedin",
+		["Company", ["website", "industry", "territory", "no_of_employees", "annual_revenue", "linkedin",
 			"twitter", "facebook", "organization_logo", "company_description"]],
 	];
 	const WIDE_FIELDS = ["organization_logo", "company_description"];
 
+	// On the lead form the lead's own company is "Lead Company". The workspace's company (rsa_company) is filled in by
+	// the server and read-only for everyone, so it is hidden: two "company" fields side by side were confusing.
+	function leadCompanyFields(frm) {
+		if (frm.doctype !== "CRM Lead") return;
+		if (frm.fields_dict.organization) frm.set_df_property("organization", "label", __("Lead Company"));
+		if (frm.fields_dict.rsa_company) frm.set_df_property("rsa_company", "hidden", 1);
+	}
+
 	function leadSimpleForm(frm, details) {
-		const moved = new Set();
+		const moved = new Set(["rsa_company"]); // hidden here, so its section counts as empty
 		const $cards = $(`<div class="reckon-crm-cards"></div>`).prependTo(details.wrapper);
 		for (const [title, fields] of LEAD_CARDS) {
 			const present = fields.filter((f) => frm.fields_dict[f] && frm.fields_dict[f].$wrapper);
@@ -731,6 +739,7 @@
 	}
 
 	function refreshReferenceForm(frm) {
+		leadCompanyFields(frm);
 		arrangeReferenceTabs(frm);
 		activityTabs(frm);
 		if (frm.doc.__islocal) return;

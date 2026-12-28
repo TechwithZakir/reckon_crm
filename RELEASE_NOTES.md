@@ -63,8 +63,9 @@ is not a published release. Preserve previous entries when adding new versions.
 - A Sidebar or Workspace change reaches a site only when its file's `modified` is newer; 047d99e bumped both after the
   dashboard rename, and a test now checks it.
 - Lead form, 7adf893 to b148140: the lead's Details tab is one simple form in three two-column cards: Lead (status,
-  source, owner, company), Person (name, email, phones, gender, job title) and Company (organization, website, industry,
+  source, owner, Lead Company), Person (name, email, phones, gender, job title) and Company (website, industry,
   territory, size, revenue, social links, logo, description). Sections left empty are hidden.
+- Lead Company is the lead's organization. The workspace's own Company is hidden on the lead form (the server fills it).
 - Lead and Deal get **Tasks**, **Notes** and **Call Logs** tabs, real Frappe tabs listing the records linked to that lead
   or deal (read with the person's own permissions, count on the tab), with **New task**, **Add note** and **Log a call**.
   Log a call saves a Manual call log (their number and your number, since both ends must be phone numbers; result,

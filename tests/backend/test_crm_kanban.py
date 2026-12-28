@@ -51,6 +51,10 @@ class KanbanTests(unittest.TestCase):
         # Tasks, Notes and Call Logs tabs (with "Log a call") on Lead and Deal, made as real Frappe tabs.
         for label in ('label: "Tasks"', 'label: "Notes"', 'label: "Call Logs", doctype: "CRM Call Log", add: "Log a call"'):
             self.assertIn(label, js)
+        # The lead's own company sits in the first card as "Lead Company"; the workspace's company is hidden.
+        self.assertIn('["Lead", ["status", "source", "lead_owner", "organization"]]', js)
+        self.assertIn('frm.set_df_property("organization", "label", __("Lead Company"))', js)
+        self.assertIn('frm.set_df_property("rsa_company", "hidden", 1)', js)
         self.assertIn("layout.make_tab(", js)
         # Their sections sit one level below the tab: directly in it, Frappe hides them (no field inside) and the tab
         # is gone from the second record opened after a page load.
