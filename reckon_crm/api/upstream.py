@@ -14,7 +14,9 @@ import frappe
 
 
 def _companies() -> list[str] | None:
-    """The caller's Companies, or None for staff of the platform (no limit)."""
+    """The caller's Companies, or None for no limit: staff of the platform, or a site without the SaaS platform."""
+    if "reckon_saas_platform" not in frappe.get_installed_apps():
+        return None  # a single-company site: there are no tenants to separate
     from reckon_saas_platform.tenant_security import get_user_companies, user_can_bypass_tenant
 
     return None if user_can_bypass_tenant(frappe.session.user) else get_user_companies(frappe.session.user)

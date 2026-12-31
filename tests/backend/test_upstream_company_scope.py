@@ -20,10 +20,11 @@ def _raise(message, exc=Exception):
 
 
 class UpstreamScopeTest(unittest.TestCase):
-    def load(self, companies, can_read=True):
+    def load(self, companies, can_read=True, saas=True):
         """``companies`` None means platform staff."""
         frappe = types.ModuleType("frappe")
         frappe.PermissionError = Denied
+        frappe.get_installed_apps = lambda: ["frappe", "crm", *(["reckon_saas_platform"] if saas else [])]
         frappe.whitelist = lambda *a, **k: (lambda fn: fn)
         frappe.throw = _raise
         frappe.session = types.SimpleNamespace(user="me@a.com")
@@ -92,6 +93,13 @@ class UpstreamScopeTest(unittest.TestCase):
         self.assertEqual(api.get_chart("total_leads", "number_chart"), "chart")
         self.assertEqual(len(api.get_users()[0]), 3)
         self.assertEqual(len(api.get_organizations()), 3)
+
+    def test_a_site_without_the_saas_platform_has_no_limit(self):
+        api = self.load([], saas=False)
+        with mock.patch.dict(sys.modules, {"reckon_saas_platform.tenant_security": None}):  # importing it would fail
+            self.assertEqual(api.get_dashboard(), "charts")
+            self.assertEqual(len(api.get_users()[0]), 3)
+            self.assertEqual(len(api.get_organizations()), 3)
 
     def test_every_override_points_to_a_function_here(self):
         hooks = (ROOT / "reckon_crm/hooks.py").read_text(encoding="utf-8")
