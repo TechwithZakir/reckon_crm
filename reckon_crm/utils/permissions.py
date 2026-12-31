@@ -27,11 +27,13 @@ def reference_doc(doctype, name, permission="read"):
 
 
 def document_permission(doc, user=None, ptype=None):
+    """False refuses. True only means "no objection": the role permissions still decide. Never None: Frappe 15 reads it
+    as no objection, but Frappe 16 as a refusal, which locked everyone except Administrator out of visits."""
     user = user or frappe.session.user
     if user == "Guest":
         return False
     if not doc.reference_name:
-        return None  # Frappe's role permissions still decide creation.
+        return True  # Frappe's role permissions still decide creation.
     if doc.reference_doctype not in REFERENCES:
         return False
     if not frappe.has_permission(doc.reference_doctype, "read", doc.reference_name, user=user):
@@ -42,7 +44,7 @@ def document_permission(doc, user=None, ptype=None):
     if ptype in ("write", "delete") and doc.doctype == "CRM Field Visit":
         if doc.status in ("Completed", "Cancelled", "Missed") and doc.flags.get("reckon_transition") is not TRANSITION_TOKEN:
             return False
-    return None  # Never grant rights beyond the DocType's role permissions.
+    return True  # Never grants rights beyond the DocType's role permissions.
 
 
 def query_conditions(user=None, doctype="CRM Field Visit"):

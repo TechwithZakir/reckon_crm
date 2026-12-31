@@ -50,11 +50,11 @@ class VisitPermissionTests(unittest.TestCase):
 
     def test_assignment_and_parent_permission_restrict_reads(self):
         doc = self.visit()
-        self.assertIsNone(self.permissions.document_permission(doc, ptype="read"))
+        self.assertIs(self.permissions.document_permission(doc, ptype="read"), True)  # None is a refusal in Frappe 16
         doc.assigned_to = "other@example.invalid"
         self.assertFalse(self.permissions.document_permission(doc, ptype="read"))
         self.frappe.get_roles.return_value = ["Sales Manager"]
-        self.assertIsNone(self.permissions.document_permission(doc, ptype="read"))
+        self.assertIs(self.permissions.document_permission(doc, ptype="read"), True)  # None is a refusal in Frappe 16
         self.frappe.has_permission.return_value = False
         self.assertFalse(self.permissions.document_permission(doc, ptype="read"))
 
@@ -109,3 +109,34 @@ class VisitPermissionTests(unittest.TestCase):
         self.frappe.get_list.return_value = []
         self.assertTrue(self.permissions.query_conditions().startswith("1=0"))
         self.assertEqual(self.permissions.query_conditions("Guest"), "1=0")
+
+    def test_report_fields_and_products_change_only_through_check_out(self):
+        row = Record(product_type="Item", product="SKU-1", product_name="Soap", interest_level="High", notes=None)
+        for change in ({"meeting_summary": "Edited"}, {"followup_name": "TASK-9"}, {"products_of_interest": [row]}):
+            doc = self.visit("Started")
+            doc.previous = self.visit("Started")
+            doc.update(change)
+            with self.assertRaisesRegex(ValueError, "audit fields"):
+                doc.validate()
+            doc.new = True
+            doc.previous = None
+            doc.status = "Planned"
+            with self.assertRaisesRegex(ValueError, "without audit data"):
+                doc.validate()
+        # The same rows sent back by the form are not a change.
+        doc = self.visit("Started")
+        doc.products_of_interest = [Record(row, notes="")]
+        doc.previous = self.visit("Started")
+        doc.previous.products_of_interest = [row]
+        doc.validate()
+
+    def test_missed_does_not_depend_on_the_assignee_still_working_here(self):
+        from reckon_crm.utils.lifecycle import TRANSITION_TOKEN
+        self.frappe.db.get_value.return_value = 0  # the assignee was disabled
+        doc = self.visit("Missed")
+        doc.previous = self.visit("Planned")
+        doc.flags.reckon_transition = TRANSITION_TOKEN
+        doc.validate()
+        doc.status = "Started"
+        with self.assertRaisesRegex(ValueError, "enabled user"):
+            doc.validate()
