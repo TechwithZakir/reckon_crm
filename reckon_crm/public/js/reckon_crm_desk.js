@@ -103,7 +103,29 @@
 		return chosen.length ? [...new Set(chosen)] : [user];
 	}
 
-	const pure = { validCoordinates, osmLink, visitActions, geoErrorMessage, distanceText, visitPoints, statusColour,
+	const INTEREST_LEVELS = ["High", "Medium", "Low"];
+	const INTEREST_COLOURS = { High: "green", Medium: "orange", Low: "gray" };
+	const FOLLOWUPS = { "CRM Task": "Task", "CRM Field Visit": "Planned visit" };
+
+	// The check-out dialog's values -> the body visits.check_out takes (without the position).
+	function checkOutPayload(values, products) {
+		const v = values || {};
+		const data = { outcome: (v.outcome || "").trim(), meeting_summary: (v.meeting_summary || "").trim(), notes: v.notes || "",
+			next_followup_date: v.next_followup_date || "",
+			products: (products || []).map((p) => ({ product_type: p.product_type, product: p.product,
+				interest_level: INTEREST_LEVELS.includes(p.interest_level) ? p.interest_level : "Medium", notes: (p.notes || "").trim() })) };
+		if (data.next_followup_date) {
+			data.followup_type = Object.keys(FOLLOWUPS).find((k) => FOLLOWUPS[k] === v.followup_type) || "CRM Task";
+		}
+		return data;
+	}
+
+	function addProduct(products, product) {
+		if (products.some((p) => p.product_type === product.product_type && p.product === product.product)) return products;
+		return [...products, { ...product, interest_level: product.interest_level || "Medium", notes: product.notes || "" }];
+	}
+
+	const pure = { checkOutPayload, addProduct, INTEREST_LEVELS, validCoordinates, osmLink, visitActions, geoErrorMessage, distanceText, visitPoints, statusColour,
 		todayISO, schedulePayload, scheduleUsers, ACTIVE, CLOSED, REFERENCES, VISIT_TYPES, DESK };
 
 	if (typeof module !== "undefined" && module.exports) module.exports = pure;
@@ -198,6 +220,11 @@
 		return $panel;
 	}
 
+	function productChips(rows) {
+		return `<div class="reckon-crm-chips">${rows.map((p) => `<span class="indicator-pill ${INTEREST_COLOURS[p.interest_level] || "gray"}"
+			title="${esc(p.notes || "")}">${esc(p.product_name || p.product)} · ${esc(__(p.interest_level))}</span>${p.notes ? `<small>${esc(p.notes)}</small>` : ""}`).join("")}</div>`;
+	}
+
 	// ---- CRM Field Visit form ----
 
 	async function refreshVisitForm(frm) {
@@ -228,6 +255,12 @@
 			rows.push([__("Check-out verification"), esc(__(doc.checkout_geo_status || ""))]);
 		}
 		if (doc.status === "Completed" && doc.outcome) rows.push([__("Outcome"), esc(doc.outcome)]);
+		if (doc.next_followup_date) {
+			const label = `${frappe.datetime.str_to_user(doc.next_followup_date)}${doc.followup_type ? ` · ${__(FOLLOWUPS[doc.followup_type])}` : ""}`;
+			rows.push([__("Next follow-up"), doc.followup_name ? `<a href="${esc(`${DESK}/${frappe.router.slug(doc.followup_type)}/${encodeURIComponent(doc.followup_name)}`)}">${esc(label)}</a>` : esc(label)]);
+		}
+		const report = (doc.meeting_summary ? `<div class="reckon-crm-report"><b>${esc(__("Meeting summary"))}</b><p>${esc(doc.meeting_summary)}</p></div>` : "")
+			+ ((doc.products_of_interest || []).length ? `<div class="reckon-crm-report"><b>${esc(__("Products of interest"))}</b>${productChips(doc.products_of_interest)}</div>` : "");
 		let note = "";
 		if (ACTIVE.includes(doc.status) && doc.assigned_to !== user) {
 			note = __("Only {0} can check in or check out this visit.", [esc(doc.assigned_to)]);
@@ -240,6 +273,7 @@
 		$panel.html(`
 			<div class="reckon-crm-card">
 				<dl class="reckon-crm-facts">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
+				${report}
 				${note ? `<p class="reckon-crm-note">${note}</p>` : ""}
 				<div class="reckon-crm-preview"></div>
 				${points.length ? `<div class="reckon-crm-map" role="img" aria-label="${esc(__("Visit map"))}"></div>
@@ -261,6 +295,10 @@
 		if (actions.includes("cancel")) {
 			frm.add_custom_button(__("Cancel visit"), () => frappe.confirm(__("Cancel this planned visit?"),
 				() => runAction(frm, "visits.cancel")), group);
+		}
+		if (doc.status === "Missed") {
+			frm.add_custom_button(__("Schedule again"), () => scheduleVisit({ doctype: doc.reference_doctype,
+				name: doc.reference_name, location: doc.customer_location })).addClass("btn-primary");
 		}
 		if (doc.reference_doctype && doc.reference_name) {
 			frm.add_custom_button(__("Open {0}", [__(doc.reference_doctype)]),
@@ -307,14 +345,53 @@
 		} catch (e) { /* message shown */ }
 	}
 
+	// Products of interest inside the check-out dialog: search, tap to add, then an interest level and a note per product.
+	// Plain controls instead of Frappe's grid, which is hard to use on a phone. Returns a function giving the chosen rows.
+	function productPicker($box) {
+		let chosen = [], found = [], timer = null, asked = 0;
+		$box.html(`<div class="reckon-crm-picker"><label class="control-label">${esc(__("Products of interest"))}</label>
+			<input type="search" class="form-control input-sm" autocomplete="off" placeholder="${esc(__("Search products to add"))}" aria-label="${esc(__("Search products to add"))}">
+			<div class="reckon-crm-found"></div><div class="reckon-crm-chosen"></div></div>`);
+		const $found = $box.find(".reckon-crm-found"), $chosen = $box.find(".reckon-crm-chosen"), $input = $box.find("input");
+		const levels = (now) => INTEREST_LEVELS.map((l) => `<option value="${l}" ${l === now ? "selected" : ""}>${esc(__(l))}</option>`).join("");
+		function draw() {
+			$chosen.html(chosen.map((p, i) => `<div class="reckon-crm-product" data-index="${i}"><b>${esc(p.product_name || p.product)}</b>
+				<select class="form-control input-xs" aria-label="${esc(__("Interest"))}">${levels(p.interest_level)}</select>
+				<input type="text" class="form-control input-xs" maxlength="500" value="${esc(p.notes)}" placeholder="${esc(__("Note"))}" aria-label="${esc(__("Note"))}">
+				<button type="button" class="btn btn-xs btn-default" aria-label="${esc(__("Remove"))}">&times;</button></div>`).join(""));
+		}
+		async function look() {
+			const mine = ++asked;
+			let rows = [];
+			try { rows = await call("visits.search_products", { search: $input.val() || "" }, "GET") || []; } catch (e) { rows = []; }
+			if (mine !== asked) return; // a newer search is on its way
+			found = rows;
+			$found.html(found.length ? found.map((p, i) => `<button type="button" class="btn btn-xs btn-default" data-index="${i}">+ ${esc(p.product_name)}</button>`).join("")
+				: `<span class="text-muted small">${esc(__("No products found."))}</span>`);
+		}
+		$input.on("focus", () => { if (!asked) look(); }).on("input", () => { clearTimeout(timer); timer = setTimeout(look, 250); })
+			.on("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+		$found.on("click", "button", (e) => { chosen = addProduct(chosen, found[$(e.currentTarget).data("index")]); draw(); });
+		const rowOf = (e) => $(e.target).closest(".reckon-crm-product").data("index");
+		$chosen.on("change", "select", (e) => { chosen[rowOf(e)].interest_level = e.target.value; })
+			.on("input", "input", (e) => { chosen[rowOf(e)].notes = e.target.value; })
+			.on("click", "button", (e) => { chosen.splice(rowOf(e), 1); draw(); });
+		return () => chosen;
+	}
+
 	function checkOut(frm) {
 		const d = new frappe.ui.Dialog({
 			title: __("Check out"),
 			fields: [
 				{ fieldname: "outcome", fieldtype: "Data", label: __("Outcome"), reqd: 1, length: 140 },
-				{ fieldname: "notes", fieldtype: "Small Text", label: __("Notes") },
+				{ fieldname: "meeting_summary", fieldtype: "Small Text", label: __("Meeting summary"),
+					description: __("Who you met, what was discussed and what was agreed.") },
+				{ fieldname: "products", fieldtype: "HTML" },
+				{ fieldname: "notes", fieldtype: "Small Text", label: __("Other notes") },
 				{ fieldname: "next_followup_date", fieldtype: "Date", label: __("Next follow-up") },
-				{ fieldname: "help", fieldtype: "HTML", options: `<p class="text-muted small">${esc(__("A completed visit is final: outcome, notes and follow-up cannot be changed afterwards."))}</p>` },
+				{ fieldname: "followup_type", fieldtype: "Select", label: __("Create the follow-up as"), depends_on: "eval:doc.next_followup_date",
+					options: Object.values(FOLLOWUPS).join("\n"), default: FOLLOWUPS["CRM Task"] },
+				{ fieldname: "help", fieldtype: "HTML", options: `<p class="text-muted small">${esc(__("A completed visit is final: the report and follow-up date cannot be changed afterwards."))}</p>` },
 			],
 			primary_action_label: __("Complete with location"),
 			primary_action: (values) => finish(values, false),
@@ -324,6 +401,7 @@
 				if (values) finish(values, true);
 			},
 		});
+		const products = productPicker(d.fields_dict.products.$wrapper);
 		async function finish(values, withoutLocation) {
 			if ((values.outcome || "").length > 140) { frappe.msgprint(__("Keep the outcome to 140 characters.")); return; }
 			let position = {};
@@ -331,10 +409,9 @@
 				return frappe.confirm(`${esc(e.message)}<br><br>${esc(__("Complete without location? The check-out will be saved as not verified."))}`,
 					() => finish(values, true));
 			}
-			if (await runAction(frm, "visits.check_out", { outcome: values.outcome, notes: values.notes || "",
-				next_followup_date: values.next_followup_date || "", ...position })) {
+			if (await runAction(frm, "visits.check_out", { ...checkOutPayload(values, products()), ...position })) {
 				d.hide();
-				frappe.show_alert({ message: __("Visit completed"), indicator: "green" });
+				frappe.show_alert({ message: values.next_followup_date ? __("Visit completed and follow-up created") : __("Visit completed"), indicator: "green" });
 			}
 		}
 		d.show();
@@ -763,6 +840,14 @@
 			rows = await call("visits.list_visits", { reference_doctype: frm.doctype, reference_name: frm.doc.name }, "GET") || [];
 		} catch (e) { $panel.empty(); return; }
 		const user = frappe.session.user;
+		// What happened at a completed visit, under its line.
+		const report = (v) => {
+			if (v.status !== "Completed") return "";
+			const lines = [v.outcome && `<b>${esc(v.outcome)}</b>`, v.meeting_summary && `<p>${esc(v.meeting_summary)}</p>`,
+				(v.products || []).length && productChips(v.products),
+				v.next_followup_date && `<small>${esc(__("Next follow-up"))}: ${esc(frappe.datetime.str_to_user(v.next_followup_date))}</small>`].filter(Boolean);
+			return lines.length ? `<div class="reckon-crm-visit-report">${lines.join("")}</div>` : "";
+		};
 		const item = (v) => {
 			const action = v.assigned_to === user && v.status === "Planned" ? __("Check in")
 				: v.assigned_to === user && v.status === "Started" ? __("Check out") : __("Open");
@@ -771,7 +856,7 @@
 				<span class="reckon-crm-visit-when">${esc(frappe.datetime.str_to_user(v.planned_date))}${v.planned_start_time ? " " + esc(String(v.planned_start_time).slice(0, 5)) : ""}</span>
 				<span class="reckon-crm-visit-what">${esc(v.visit_purpose || "")}</span>
 				<span class="reckon-crm-visit-who">${esc(v.assigned_to)}</span>
-				<span class="reckon-crm-visit-go">${esc(action)} →</span></a>`;
+				<span class="reckon-crm-visit-go">${esc(action)} →</span></a>${report(v)}`;
 		};
 		$panel.html(`<div class="reckon-crm-card">
 			<div class="reckon-crm-head"><b>${esc(__("Field Visits"))}</b>

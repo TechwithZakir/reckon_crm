@@ -1,0 +1,19 @@
+/* Visit Map page. The map frame itself is shared with the visit form (reckon_crm_desk.bundle.css). */
+.rcrm-map-page { padding: 16px; }
+.rcrm-map-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+.rcrm-map { height: calc(100vh - 230px); min-height: 380px; border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; overflow: hidden; position: relative; z-index: 0; }
+.rcrm-map-grid aside { max-height: calc(100vh - 230px); min-height: 380px; overflow-y: auto; }
+.rcrm-map-person { border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; background: var(--card-bg, #fff); }
+.rcrm-map-person h3 { font-size: 14px; margin: 0 0 6px; }
+.rcrm-map-person h3 i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.rcrm-map-person small { color: var(--text-muted, #6b7280); }
+.rcrm-map-person ol { margin: 0; padding-left: 20px; }
+.rcrm-map-person li { margin: 6px 0; overflow-wrap: anywhere; }
+.rcrm-map-pin { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+@media (max-width: 900px) {
+	.rcrm-map-grid { grid-template-columns: minmax(0, 1fr); }
+	.rcrm-map { height: 55vh; min-height: 300px; }
+	.rcrm-map-grid aside { max-height: none; min-height: 0; }
+}
+/* Leaflet popups are white by default, which hides the theme's text in dark mode. */
+.rcrm-map .leaflet-popup-content-wrapper, .rcrm-map .leaflet-popup-tip { background: var(--card-bg, #fff); color: var(--text-color, #1f2937); }

@@ -148,6 +148,18 @@
     },
     {
       "type": "Link",
+      "label": "Visit Map",
+      "link_type": "Page",
+      "link_to": "reckon-crm-visit-map",
+      "icon": "map-pinned",
+      "hidden": 0,
+      "child": 1,
+      "indent": 0,
+      "collapsible": 1,
+      "show_arrow": 0
+    },
+    {
+      "type": "Link",
       "label": "Customer Locations",
       "link_type": "DocType",
       "link_to": "CRM Customer Location",
@@ -230,7 +242,7 @@
       "show_arrow": 0
     }
   ],
-  "modified": "2026-12-24 17:30:00.000000",
+  "modified": "2026-12-31 18:00:00.000000",
   "module": "Reckon CRM",
   "name": "Reckon CRM",
   "owner": "Administrator",

@@ -6,6 +6,9 @@ frappe.pages["reckon-crm-dashboard"].on_page_load = function (wrapper) {
 	const from_date = page.add_field({ fieldname: "from_date", label: __("From Date"), fieldtype: "Date", reqd: 1,
 		default: frappe.datetime.month_start(frappe.datetime.add_months(today, -5)) });
 	const to_date = page.add_field({ fieldname: "to_date", label: __("To Date"), fieldtype: "Date", reqd: 1, default: today });
+	const everyone = { value: "", label: __("All") };
+	const salesperson = page.add_field({ fieldname: "salesperson", label: __("Salesperson"), fieldtype: "Select", options: [everyone] });
+	const territory = page.add_field({ fieldname: "territory", label: __("Territory"), fieldtype: "Select", options: [everyone] });
 	const body = $("<main class='rcrm-dash'></main>").appendTo(page.main);
 
 	const esc = (v) => frappe.utils.escape_html(String(v ?? ""));
@@ -78,6 +81,53 @@ frappe.pages["reckon-crm-dashboard"].on_page_load = function (wrapper) {
 			${rows.length ? rows.join("") : `<tr><td colspan='${head.length}' class='text-muted'>${esc(empty)}</td></tr>`}</tbody></table></div></section>`;
 	}
 
+	// Results per salesperson or territory. Every number opens the records behind it.
+	function team(title, rows, group) {
+		const cell = (r, measure, text) => `<td class='rcrm-num'>${Number(r[measure] || 0)
+			? `<button class='rcrm-link rcrm-count' data-measure='${measure}' data-group='${group}' data-key='${esc(r.key)}' data-label='${esc(__(r.label))}'>${esc(text ?? num(r[measure]))}</button>` : "0"}</td>`;
+		return `<section class='rcrm-panel rcrm-wide'><header><div><h2>${esc(title)}</h2><p class='rcrm-sub'>${esc(__("Press a number to see the records"))}</p></div></header>
+			<div class='rcrm-table'><table><thead><tr><th>${esc(group === "salesperson" ? __("Salesperson") : __("Territory"))}</th>
+			${[__("Leads"), __("Deals"), __("Won"), __("Won Value"), __("Visits done / planned"), __("Calls"), __("Overdue Tasks")].map((h) => `<th class='rcrm-num'>${esc(h)}</th>`).join("")}</tr></thead><tbody>
+			${rows.length ? rows.map((r) => `<tr><td class='rcrm-clip' title='${esc(__(r.label))}'>${esc(__(r.label))}</td>${cell(r, "leads")}${cell(r, "deals")}${cell(r, "won")}
+				<td class='rcrm-num'>${esc(money(r.won_value))}</td>${cell(r, "visits", `${num(r.visits_completed)} / ${num(r.visits)}`)}${cell(r, "calls")}${cell(r, "overdue_tasks")}</tr>`).join("")
+				: `<tr><td colspan='8' class='text-muted'>${esc(__("Nothing in this period."))}</td></tr>`}</tbody></table></div></section>`;
+	}
+
+	const MEASURES = { leads: __("New Leads"), deals: __("New Deals"), won: __("Won Deals"), visits: __("Field Visits"), calls: __("Calls"),
+		overdue_tasks: __("Overdue Tasks") };
+
+	function period() {
+		return { from_date: from_date.get_value(), to_date: to_date.get_value(), salesperson: salesperson.get_value() || "",
+			territory: territory.get_value() || "" };
+	}
+
+	async function details(measure, group, key, label) {
+		const dialog = new frappe.ui.Dialog({ title: `${MEASURES[measure]}: ${label}`, size: "extra-large" });
+		dialog.$body.html(`<p class='text-muted'>${esc(__("Loading…"))}</p>`);
+		dialog.show();
+		try {
+			const d = await frappe.xcall("reckon_crm.api.dashboard.dashboard_details", { measure, ...period(), [group]: key });
+			const money_column = d.rows.some((r) => r.amount !== null);
+			dialog.$body.html(`${d.total > d.rows.length ? `<p class='text-muted'>${esc(__("Showing {0} of {1}. Choose a shorter period to see the rest.", [d.rows.length, d.total]))}</p>` : ""}
+				<div class='rcrm-table'><table><thead><tr>${[__("Date"), __("Record"), __("Status"), ...(money_column ? [__("Value")] : []), __("Salesperson"), __("Territory")].map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+				<tbody>${d.rows.map((r) => `<tr><td>${esc(r.date ? frappe.datetime.str_to_user(r.date) : "")}</td><td class='rcrm-clip'>${link(r.doctype, r.name, r.title)}</td><td>${pill(r.status)}</td>
+				${money_column ? `<td>${esc(money(r.amount))}</td>` : ""}<td>${esc(r.person || "-")}</td><td>${esc(r.territory || "-")}</td></tr>`).join("")}</tbody></table></div>`);
+			dialog.$body.on("click", "a", () => dialog.hide());
+		} catch (e) {
+			dialog.$body.html(`<p>${esc((e && e.message) || __("Try again."))}</p>`);
+		}
+	}
+
+	// The choices come with the data: only people and territories on records this person may open.
+	function fillFilters(f) {
+		for (const [field, rows, now] of [[salesperson, f.salespersons, f.salesperson], [territory, f.territories, f.territory]]) {
+			const known = !now || rows.some((r) => r.value === now);
+			field.df.options = [everyone, ...rows.map((r) => ({ value: r.value, label: __(r.label) })), ...(known ? [] : [{ value: now, label: now }])];
+			field.refresh();
+			field.set_input(now || "");
+		}
+	}
+
 	function quickActions() {
 		return `<section class='rcrm-panel'><header><h2>${esc(__("Quick Actions"))}</h2></header><div class='rcrm-actions'>
 			<button data-action='lead'><span>+</span>${esc(__("New Lead"))}</button>
@@ -85,12 +135,14 @@ frappe.pages["reckon-crm-dashboard"].on_page_load = function (wrapper) {
 			<button data-action='visit'><span>&#9673;</span>${esc(__("Schedule Visit"))}</button>
 			<button data-action='task'><span>&#10003;</span>${esc(__("New Task"))}</button>
 			<button data-route='List|CRM Field Visit|Calendar'><span>&#128197;</span>${esc(__("Visit Calendar"))}</button>
+			<button data-route='reckon-crm-visit-map'><span>&#9906;</span>${esc(__("Visit Map"))}</button>
 			<button data-route='List|CRM Call Log'><span>&#9742;</span>${esc(__("Call Logs"))}</button></div></section>`;
 	}
 
 	function render(d) {
 		currency = d.currency || "BDT";
 		const k = d.kpis, c = d.comparison;
+		fillFilters(d.filters);
 		body.html(`
 			<div class='rcrm-heading'><div><h1>${esc(__("CRM Dashboard"))}</h1><p>${esc(__("Leads, deals, field visits and calls for your sales team."))}</p></div>
 				<div class='rcrm-meta'><span>${esc(frappe.datetime.str_to_user(d.period.from_date))} – ${esc(frappe.datetime.str_to_user(d.period.to_date))}</span>
@@ -104,6 +156,10 @@ frappe.pages["reckon-crm-dashboard"].on_page_load = function (wrapper) {
 				${kpi(__("Field Visits"), `${num(k.visits_completed)} / ${num(k.visits)}`, "FV", "orange", c.visits, "List|CRM Field Visit")}
 				${kpi(__("Calls"), num(k.calls), "CL", "red", c.calls, "List|CRM Call Log")}
 				${kpi(__("Open Tasks"), num(k.open_tasks), "TK", "gray", undefined, "List|CRM Task", __("{0} overdue", [num(k.overdue_tasks)]))}
+			</section>
+			<section class='rcrm-grid1'>
+				${team(__("Results by Salesperson"), d.by_salesperson, "salesperson")}
+				${team(__("Results by Territory"), d.by_territory, "territory")}
 			</section>
 			<section class='rcrm-grid3'>
 				${bars(__("Leads vs Deals"), d.trend, [["leads", __("Leads")], ["deals", __("Deals")], ["won", __("Won")]], "List|CRM Lead")}
@@ -141,13 +197,16 @@ frappe.pages["reckon-crm-dashboard"].on_page_load = function (wrapper) {
 			</section>`);
 	}
 
+	let latest = 0;
 	async function refresh() {
+		const mine = ++latest;
 		if (!from_date.get_value() || !to_date.get_value()) return;
 		body.html(`<div class='rcrm-empty'><span class='spinner'></span>${esc(__("Loading CRM analytics…"))}</div>`);
 		try {
-			render(await frappe.xcall("reckon_crm.api.dashboard.dashboard_data",
-				{ from_date: from_date.get_value(), to_date: to_date.get_value() }));
+			const data = await frappe.xcall("reckon_crm.api.dashboard.dashboard_data", period());
+			if (mine === latest) render(data); // a newer choice is loading otherwise
 		} catch (e) {
+			if (mine !== latest) return;
 			body.html(`<div class='rcrm-empty'><strong>${esc(__("Dashboard unavailable"))}</strong><span>${esc((e && e.message) || __("Try again."))}</span></div>`);
 		}
 	}
@@ -156,12 +215,15 @@ frappe.pages["reckon-crm-dashboard"].on_page_load = function (wrapper) {
 		frappe.set_route(...String($(this).data("route")).split("|"));
 	}).on("keydown", "[data-route]", function (e) {
 		if (e.key === "Enter") $(this).trigger("click");
+	}).on("click", "[data-measure]", function () {
+		const { measure, group, key, label } = this.dataset;
+		details(measure, group, key, label);
 	}).on("click", "[data-action]", function () {
 		const action = $(this).data("action");
 		if (action === "visit" && window.reckon_crm) return reckon_crm.scheduleVisit();
 		frappe.new_doc({ lead: "CRM Lead", deal: "CRM Deal", task: "CRM Task" }[action] || "CRM Lead");
 	});
 	page.set_primary_action(__("Refresh"), refresh, "refresh");
-	from_date.$input.add(to_date.$input).on("change", () => setTimeout(refresh, 0));
+	from_date.$input.add(to_date.$input).add(salesperson.$input).add(territory.$input).on("change", () => setTimeout(refresh, 0));
 	refresh();
 };

@@ -10,8 +10,13 @@ AUDIT_FIELDS = (
     "checkin_by", "checkout_time", "checkout_latitude", "checkout_longitude", "checkout_accuracy",
     "checkout_by", "distance_from_customer", "geo_status", "allowed_radius", "duration_minutes",
     "outcome", "notes", "next_followup_date", "checkout_geo_status", "checkout_distance",
-    "location_latitude", "location_longitude",
+    "location_latitude", "location_longitude", "meeting_summary", "followup_type", "followup_name",
 )
+
+
+def product_rows(doc):
+    return [tuple(row.get(field) or "" for field in ("product_type", "product", "product_name", "interest_level", "notes"))
+            for row in (doc.get("products_of_interest") or [])]
 
 
 class CRMFieldVisit(Document):
@@ -38,11 +43,12 @@ class CRMFieldVisit(Document):
         if previous and previous.status in ("Completed", "Cancelled", "Missed"):
             frappe.throw("Closed visits cannot be changed.")
         if self.is_new():
-            if self.status != "Planned" or any(self.get(field) for field in AUDIT_FIELDS if field not in ("status", "geo_status")):
+            if self.status != "Planned" or any(self.get(field) for field in AUDIT_FIELDS if field not in ("status", "geo_status")) \
+                    or product_rows(self):
                 frappe.throw("Create visits in Planned status without audit data.")
             self.geo_status = "Not Checked"
         elif not transition:
-            if any(self.get(field) != previous.get(field) for field in AUDIT_FIELDS):
+            if any(self.get(field) != previous.get(field) for field in AUDIT_FIELDS) or product_rows(self) != product_rows(previous):
                 frappe.throw("Use the visit check-in/check-out actions to change audit fields.")
         if previous:
             if (self.reference_doctype, self.reference_name) != (previous.reference_doctype, previous.reference_name):
@@ -52,14 +58,9 @@ class CRMFieldVisit(Document):
                 "visit_type", "visit_purpose",
             )):
                 frappe.throw("An active visit's schedule, location, and assignee cannot be changed.")
-        if not is_manager() and self.assigned_to != frappe.session.user:
-            frappe.throw("You may only schedule visits for yourself.", frappe.PermissionError)
-        if not frappe.db.get_value("User", self.assigned_to, "enabled"):
-            frappe.throw("Choose an enabled user.")
-        if not set(frappe.get_roles(self.assigned_to)).intersection({"Sales User", "Sales Manager", "System Manager"}) and self.assigned_to != "Administrator":
-            frappe.throw("The assignee needs a CRM sales role.")
-        if not frappe.has_permission(self.reference_doctype, "read", self.reference_name, user=self.assigned_to):
-            frappe.throw("The assignee cannot access this CRM record.")
+        # A visit is marked Missed by the scheduler even when its assignee has since left or changed role.
+        if not (transition and self.status == "Missed"):
+            self.validate_assignee()
         if self.customer_location and (self.is_new() or not transition):
             location = frappe.get_doc("CRM Customer Location", self.customer_location)
             location.check_permission("read")
@@ -72,6 +73,16 @@ class CRMFieldVisit(Document):
             frappe.throw("Enter a start time when specifying an end time.")
         if self.next_followup_date and getdate(self.next_followup_date) < getdate(nowdate()):
             frappe.throw("Next follow-up cannot be in the past.")
+
+    def validate_assignee(self):
+        if not is_manager() and self.assigned_to != frappe.session.user:
+            frappe.throw("You may only schedule visits for yourself.", frappe.PermissionError)
+        if not frappe.db.get_value("User", self.assigned_to, "enabled"):
+            frappe.throw("Choose an enabled user.")
+        if not set(frappe.get_roles(self.assigned_to)).intersection({"Sales User", "Sales Manager", "System Manager"}) and self.assigned_to != "Administrator":
+            frappe.throw("The assignee needs a CRM sales role.")
+        if not frappe.has_permission(self.reference_doctype, "read", self.reference_name, user=self.assigned_to):
+            frappe.throw("The assignee cannot access this CRM record.")
 
     def on_update(self):
         from reckon_crm.services.sync import sync_visit

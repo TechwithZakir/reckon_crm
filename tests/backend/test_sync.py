@@ -20,7 +20,7 @@ class SyncTests(unittest.TestCase):
         self.frappe.get_all = Mock(return_value=["EMP-1"])
         self.log = Record(name="LOG-1", meta=Record(has_field=lambda field: True), insert=Mock(), set=lambda key, value: self.log.update({key:value}))
         self.frappe.new_doc = Mock(return_value=self.log)
-        self.options = {"sync_calendar":0,"sync_tasks":0,"sync_employee_checkin":0,"skip_auto_attendance":1}
+        self.options = {"sync_calendar":0,"sync_tasks":0,"sync_employee_checkin":0,"skip_auto_attendance":1,"send_reminders":1}
         self.frappe.get_single = Mock(return_value=Record(self.options))
         self.calendar = types.ModuleType("reckon_crm.services.calendar")
         self.calendar.sync_visit = Mock()

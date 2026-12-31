@@ -5,6 +5,67 @@ is not a published release. Preserve previous entries when adding new versions.
 
 ## Unreleased
 
+### Visit report, follow-ups, reminders, team results and visit map
+
+#### Added
+
+- **Visit report at check-out.** Check out now also asks for a meeting summary and the products of interest: CRM Products
+  or Items the person may open, each with an interest level (High, Medium, Low) and a note. The report is shown on the
+  visit, in the visit history of the lead, deal and organization, and in the timeline comment. New child DocType
+  `CRM Visit Product`. A completed visit stays final: the report cannot be changed afterwards.
+- **The next follow-up becomes real work.** A follow-up date at check-out creates a CRM Task (default) or a planned visit for
+  the same person on the same record. The visit links to it. If it cannot be created, the check-out is not saved either.
+- **Reminders** for open CRM Tasks and planned visits, in the bell (so Aura also sends them to phones) and by one email per
+  person per run. Job every 15 minutes:
+
+  | Item | Due | Overdue |
+  | --- | --- | --- |
+  | Task without a time | 08:00 on the day | 08:00 the next day |
+  | Task with a time | 1 hour before, at the latest 17:00 | 08:00 the next day |
+  | Visit without a time | 08:00 on the day | 17:00 if nobody checked in |
+  | Visit with a time | 1 hour before | planned end (or 1 hour after the start) if nobody checked in |
+
+  Each item is reminded once for "due" and once for "overdue" per date (`CRM Reminder Log`, unique key). A new date gives
+  new reminders. After an outage, reminders more than 7 days old are dropped.
+- **Missed visits.** A daily job marks a planned visit of an earlier day Missed. A missed visit has **Schedule again**.
+- **CRM Dashboard: Results by Salesperson and Results by Territory** (leads, deals, won deals, won value, visits done and
+  planned, calls, overdue tasks), filters for both, and a list of the records behind each number (up to 200).
+- **Visit Map** page (`reckon-crm-visit-map`, also in the sidebar and quick actions): check-ins of one day per salesperson,
+  numbered in order. It uses only the points saved at check-in and check-out; there is no live or background tracking.
+- Settings: **Send reminders** (on by default) and the read-only **Reminders from**.
+- Tests: `tests/backend/test_visit_report.py`, more Desk tests, and `reckon_crm/site_checks.py`, which CI runs on a real
+  Frappe 16 site with two companies, salespeople and a Sales Manager. It creates test records: never run it on a live site.
+
+#### Fixed
+
+- **Visits and customer locations were refused to everyone except Administrator on Frappe 16.** The app's permission check
+  returned nothing for "no objection"; Frappe 16 reads that as a refusal (Frappe 15 did not). It now returns yes, and the
+  role permissions decide as before: a salesperson opens only their own visits, a Sales Manager those of the Company. No
+  role or permission record changes. Found by the new checks on a real Frappe 16 site.
+
+#### Changed
+
+- `patches.txt` now has the pre and post model sync sections. The two old patches stay in the first.
+
+#### Migration
+
+- Run `bench --site SITE migrate`, `bench build --app reckon_crm`, clear the cache and restart the workers and scheduler.
+- **Nothing old is touched or announced.** The patch `start_reminders` saves the time of the update in **Reminders from**.
+  Tasks and visits that were due before it get no reminder, and visits planned before that day keep their status.
+- No role, permission, user or existing record is changed. The new DocTypes add their own permission rows only.
+
+#### Limits
+
+- On a new install (not an update) the app's first patches are marked done without running, so the Company field on leads,
+  deals and organizations is missing. Older problem, not fixed here; run `reckon_crm.patches.crm_company_scope.execute` once.
+- A Company admin without the **Sales Manager** role is not a manager for visits, so the dashboard and the map show that
+  person's own visits only. This is the existing rule.
+- Reminders need the scheduler to run; emails also need an outgoing email account.
+- Checked on a real Frappe 16 site in CI: report, follow-ups, reminders sent once, Missed, results, map and Company limits, as
+  salespeople and a Sales Manager of two companies.
+- Checked in a browser with test data in place of a server (desktop and phone width): dashboard tables, filters and lists, the
+  map, and the check-out form. Not yet checked on a real Desk.
+
 ### 0.4.0: Reckon CRM on the standard Desk
 
 #### Changed

@@ -60,3 +60,19 @@
 	border-bottom: 1px solid var(--border-color, #edf1f6); font-size: 13px; }
 .reckon-crm-activity-note { display: block; }
 .reckon-crm-activity-note p { margin: 4px 0 0; color: var(--text-color, #2a3a5c); white-space: pre-line; }
+
+/* Visit report: meeting summary, products of interest, and the product picker in the check-out dialog */
+.reckon-crm-report { margin: 8px 0; }
+.reckon-crm-report p, .reckon-crm-visit-report p { margin: 2px 0 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.reckon-crm-visit-report { padding: 0 4px 10px 12px; font-size: var(--text-sm, 12px); color: var(--text-color, #2a3a5c); }
+.reckon-crm-visit-report small, .reckon-crm-chips small { color: var(--text-muted, #6b7280); }
+.reckon-crm-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+.reckon-crm-picker { margin-bottom: var(--margin-md, 12px); }
+.reckon-crm-found { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; max-height: 120px; overflow-y: auto; }
+.reckon-crm-product { display: grid; grid-template-columns: minmax(0, 1.2fr) 100px minmax(0, 1.5fr) auto; gap: 8px; align-items: center; padding: 6px 0;
+	border-top: 1px solid var(--border-color, #edf1f6); }
+.reckon-crm-product b { overflow-wrap: anywhere; font-weight: 500; }
+@media (max-width: 640px) {
+	.reckon-crm-product { grid-template-columns: minmax(0, 1fr) 100px auto; }
+	.reckon-crm-product input { grid-column: 1 / -1; grid-row: 2; }
+}

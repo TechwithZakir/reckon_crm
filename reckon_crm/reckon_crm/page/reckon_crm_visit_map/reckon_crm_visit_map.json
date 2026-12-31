@@ -1,0 +1,28 @@
+{
+ "doctype": "Page",
+ "icon": "map",
+ "module": "Reckon CRM",
+ "name": "reckon-crm-visit-map",
+ "page_name": "reckon-crm-visit-map",
+ "roles": [
+  {
+   "role": "Sales User"
+  },
+  {
+   "role": "Sales Manager"
+  },
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Reckon CRM User"
+  },
+  {
+   "role": "Reckon CRM Admin"
+  }
+ ],
+ "standard": "Yes",
+ "title": "Visit Map",
+ "modified": "2026-12-31 18:00:00.000000",
+ "owner": "Administrator"
+}

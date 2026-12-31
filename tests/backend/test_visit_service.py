@@ -18,7 +18,10 @@ class Record(dict):
         if self.get("denied"):
             raise PermissionError("denied")
 
-    def save(self):
+    def set(self, key, value):
+        self[key] = value
+
+    def save(self, **_kwargs):
         self["saves"] = self.get("saves", 0) + 1
 
     def as_dict(self):
@@ -50,6 +53,9 @@ class VisitServiceTests(unittest.TestCase):
         modules = patch.dict(sys.modules, {"frappe": frappe, "frappe.utils": utils})
         modules.start(); self.addCleanup(modules.stop)
         importlib.reload(importlib.import_module("reckon_crm.utils.permissions"))
+        utils.getdate = lambda value: value
+        for name in ("products", "followup"):
+            importlib.reload(importlib.import_module(f"reckon_crm.services.{name}"))
         self.service = importlib.reload(importlib.import_module("reckon_crm.services.visit_service"))
         self.frappe = frappe
 

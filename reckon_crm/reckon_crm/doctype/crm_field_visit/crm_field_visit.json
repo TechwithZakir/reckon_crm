@@ -39,8 +39,12 @@
     "geo_status",
     "checkout_geo_status",
     "outcome",
+    "meeting_summary",
+    "products_of_interest",
     "notes",
     "next_followup_date",
+    "followup_type",
+    "followup_name",
     "attachment",
     "photo",
     "signature"
@@ -270,6 +274,35 @@
       "fieldtype": "Date",
       "label": "Next Follow-up",
       "read_only": 1
+    },
+    {
+      "fieldname": "meeting_summary",
+      "fieldtype": "Text",
+      "label": "Meeting Summary",
+      "read_only": 1
+    },
+    {
+      "fieldname": "products_of_interest",
+      "fieldtype": "Table",
+      "label": "Products of Interest",
+      "options": "CRM Visit Product",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "followup_type",
+      "fieldtype": "Select",
+      "label": "Follow-up Type",
+      "options": "\nCRM Task\nCRM Field Visit",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "followup_name",
+      "fieldtype": "Data",
+      "label": "Follow-up Record",
+      "read_only": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "attachment",

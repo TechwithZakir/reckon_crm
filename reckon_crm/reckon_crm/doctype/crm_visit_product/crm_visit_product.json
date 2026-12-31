@@ -1,0 +1,57 @@
+{
+  "doctype": "DocType",
+  "name": "CRM Visit Product",
+  "module": "Reckon CRM",
+  "istable": 1,
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "autoname": "hash",
+  "field_order": [
+    "product_type",
+    "product",
+    "product_name",
+    "interest_level",
+    "notes"
+  ],
+  "fields": [
+    {
+      "fieldname": "product_type",
+      "fieldtype": "Select",
+      "label": "Product Type",
+      "options": "Item\nCRM Product",
+      "reqd": 1
+    },
+    {
+      "fieldname": "product",
+      "fieldtype": "Dynamic Link",
+      "label": "Product",
+      "options": "product_type",
+      "reqd": 1
+    },
+    {
+      "fieldname": "product_name",
+      "fieldtype": "Data",
+      "label": "Product Name",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "interest_level",
+      "fieldtype": "Select",
+      "label": "Interest",
+      "options": "High\nMedium\nLow",
+      "default": "Medium",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "notes",
+      "fieldtype": "Small Text",
+      "label": "Notes",
+      "in_list_view": 1
+    }
+  ],
+  "permissions": [],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

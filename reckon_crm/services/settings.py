@@ -1,7 +1,7 @@
 """Site-level switches; no optional app imports."""
 import frappe
 
-DEFAULTS = {"sync_calendar": 1, "sync_tasks": 0, "sync_employee_checkin": 0, "skip_auto_attendance": 1}
+DEFAULTS = {"sync_calendar": 1, "sync_tasks": 0, "sync_employee_checkin": 0, "skip_auto_attendance": 1, "send_reminders": 1}
 
 
 def administrator_permission(doc=None, ptype=None, user=None):

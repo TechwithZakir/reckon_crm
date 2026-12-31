@@ -6,6 +6,7 @@ frappe.listview_settings["CRM Field Visit"] = {
 	},
 	onload(listview) {
 		listview.page.add_inner_button(__("Calendar"), () => frappe.set_route("List", "CRM Field Visit", "Calendar", "default"));
+		listview.page.add_inner_button(__("Map"), () => frappe.set_route("reckon-crm-visit-map"));
 		listview.page.add_inner_button(__("My visits today"), () => {
 			listview.filter_area.clear(false).then(() => listview.filter_area.add([
 				["CRM Field Visit", "assigned_to", "=", frappe.session.user],

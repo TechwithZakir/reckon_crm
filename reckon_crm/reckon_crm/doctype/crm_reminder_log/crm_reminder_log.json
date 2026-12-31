@@ -1,0 +1,66 @@
+{
+  "doctype": "DocType",
+  "name": "CRM Reminder Log",
+  "module": "Reckon CRM",
+  "engine": "InnoDB",
+  "autoname": "field:reminder_key",
+  "in_create": 1,
+  "read_only": 1,
+  "description": "One row per reminder sent, so the same person is never reminded twice about the same thing. Plain text names: a row never blocks deleting the task or visit.",
+  "field_order": [
+    "reminder_key",
+    "reference_doctype",
+    "reference_name",
+    "kind",
+    "due_on",
+    "user"
+  ],
+  "fields": [
+    {
+      "fieldname": "reminder_key",
+      "fieldtype": "Data",
+      "label": "Key",
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "reference_doctype",
+      "fieldtype": "Data",
+      "label": "Record Type",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "reference_name",
+      "fieldtype": "Data",
+      "label": "Record",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "kind",
+      "fieldtype": "Select",
+      "label": "Kind",
+      "options": "Due\nOverdue",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "due_on",
+      "fieldtype": "Datetime",
+      "label": "Due On"
+    },
+    {
+      "fieldname": "user",
+      "fieldtype": "Data",
+      "label": "User",
+      "in_list_view": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC"
+}

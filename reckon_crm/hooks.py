@@ -47,7 +47,6 @@ override_doctype_dashboards = {
     "CRM Organization": "reckon_crm.desk.organization_dashboard",
 }
 
-# Registers Reckon CRM as a SaaS module, the same way Distribution and HRMS do.
 # Frappe CRM's own endpoints read every Company's rows; these add the Company limit (see api/upstream.py).
 override_whitelisted_methods = {
     "crm.api.dashboard.get_dashboard": "reckon_crm.api.upstream.get_dashboard",
@@ -60,6 +59,7 @@ override_whitelisted_methods = {
     "crm.api.assignment_rule.get_assignment_rules_list": "reckon_crm.api.upstream.get_assignment_rules_list",
 }
 
+# Registers Reckon CRM as a SaaS module, the same way Distribution and HRMS do.
 reckon_saas_modules = [
     "reckon_crm.saas_module.get_module_definition",
 ]
@@ -71,6 +71,11 @@ after_install = "reckon_crm.install.after_install"
 after_migrate = ["reckon_crm.install.clear_website_cache", "reckon_crm.install.show_lost_reason_on_create_lead",
                  "reckon_crm.install.open_leads_and_deals_on_kanban"]
 after_uninstall = "reckon_crm.install.clear_website_cache"
+
+scheduler_events = {
+    "cron": {"*/15 * * * *": ["reckon_crm.services.reminders.send_reminders"]},
+    "daily": ["reckon_crm.services.reminders.mark_missed_visits"],
+}
 
 doc_events = {
     "CRM Task": {

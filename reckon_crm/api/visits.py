@@ -2,6 +2,7 @@
 
 import frappe
 
+from reckon_crm.services import products as product_service
 from reckon_crm.services import visit_service
 from reckon_crm.utils.permissions import REFERENCES, is_manager, logged_in, reference_doc
 
@@ -85,8 +86,19 @@ def list_visits(reference_doctype=None, reference_name=None, status=None):
             frappe.throw("Invalid visit status.")
         filters["status"] = status
     rows = frappe.get_list("CRM Field Visit", fields=["name", "reference_doctype", "reference_name",
-        "planned_date", "planned_start_time", "assigned_to", "status", "visit_purpose", "geo_status"],
+        "planned_date", "planned_start_time", "assigned_to", "status", "visit_purpose", "geo_status", "outcome",
+        "meeting_summary", "next_followup_date"],
         filters=filters, order_by="planned_date desc, creation desc", limit_page_length=100)
+    # The product rows of exactly the visits this person may read (a child table has no permissions of its own).
+    products = {}
+    if rows:
+        for row in frappe.get_all("CRM Visit Product", filters={"parenttype": "CRM Field Visit",
+                "parent": ["in", [visit.name for visit in rows]]},
+                fields=["parent", "product_name", "product", "interest_level", "notes"], order_by="idx asc"):
+            products.setdefault(row.parent, []).append({"product_name": row.product_name or row.product,
+                "interest_level": row.interest_level, "notes": row.notes})
+    for visit in rows:
+        visit["products"] = products.get(visit.name, [])
     return response(rows)
 
 
@@ -129,8 +141,16 @@ def check_in(name, latitude=None, longitude=None, accuracy=None):
 
 
 @frappe.whitelist(methods=["POST"])
-def check_out(name, outcome, notes="", next_followup_date=None, latitude=None, longitude=None, accuracy=None):
-    return response(visit_service.check_out(name, outcome, notes, next_followup_date, latitude, longitude, accuracy).as_dict())
+def check_out(name, outcome, notes="", next_followup_date=None, latitude=None, longitude=None, accuracy=None,
+              meeting_summary="", products=None, followup_type=None):
+    return response(visit_service.check_out(name, outcome, notes, next_followup_date, latitude, longitude, accuracy,
+                                            meeting_summary, products, followup_type).as_dict())
+
+
+@frappe.whitelist(methods=["GET"])
+def search_products(search=""):
+    logged_in()
+    return response(product_service.search(search))
 
 
 @frappe.whitelist(methods=["POST"])

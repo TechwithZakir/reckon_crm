@@ -71,6 +71,12 @@ jobs:
           cd ~/frappe-bench
           set -o pipefail
           bench --site ci.local execute reckon_saas_platform.tenant_audit.assert_scoped --kwargs "{'module_key': 'crm'}" 2>&1 | tee -a ~/ci.log
+      - name: Visits, follow-ups, reminders and dashboard for two companies
+        run: |
+          cd ~/frappe-bench
+          set -o pipefail
+          bench --site ci.local set-config allow_tests true
+          bench --site ci.local execute reckon_crm.site_checks.run 2>&1 | tee -a ~/ci.log
       - name: Show why it failed
         if: failure()
         run: |

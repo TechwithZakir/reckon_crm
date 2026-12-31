@@ -96,3 +96,25 @@ test('check-in and check-out go through the server APIs, never a form save', () 
   assert.ok(!/frm\.save\(/.test(source))
   assert.ok(!/watchPosition/.test(source), 'no continuous GPS tracking')
 })
+
+test('check-out sends the report, and a follow-up type only with a date', () => {
+  const products = [{ product_type: 'Item', product: 'SKU-1', product_name: 'Soap', interest_level: 'High', notes: ' 50 ' }]
+  assert.deepEqual(desk.checkOutPayload({ outcome: ' Won ', meeting_summary: ' Met owner ', followup_type: 'Planned visit' }, products),
+    { outcome: 'Won', meeting_summary: 'Met owner', notes: '', next_followup_date: '',
+      products: [{ product_type: 'Item', product: 'SKU-1', interest_level: 'High', notes: '50' }] })
+  assert.equal(desk.checkOutPayload({ next_followup_date: '2027-01-05', followup_type: 'Planned visit' }).followup_type, 'CRM Field Visit')
+  assert.equal(desk.checkOutPayload({ next_followup_date: '2027-01-05' }).followup_type, 'CRM Task')
+})
+
+test('a product is added once, with a medium interest to start', () => {
+  const one = desk.addProduct([], { product_type: 'Item', product: 'A', product_name: 'A' })
+  assert.equal(one[0].interest_level, 'Medium')
+  assert.equal(desk.addProduct(one, { product_type: 'Item', product: 'A' }).length, 1)
+  assert.equal(desk.addProduct(one, { product_type: 'CRM Product', product: 'A' }).length, 2)
+})
+
+test('the dashboard and the map ask the server for their figures', () => {
+  const dash = read('reckon_crm/page/reckon_crm_dashboard/reckon_crm_dashboard.js')
+  assert.match(dash, /dashboard_details/)
+  assert.match(read('reckon_crm/page/reckon_crm_visit_map/reckon_crm_visit_map.js'), /visit_map\.day_checkins/)
+})

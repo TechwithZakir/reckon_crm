@@ -31,4 +31,5 @@ DESK_GUARD = True
 # permission_query_conditions in hooks.py), so a CRM-only tenant can open them on Desk.
 DESK_DOCTYPES = TENANT_OWNED_DOCTYPES + ("CRM Task", "FCRM Note", "CRM Field Visit", "CRM Customer Location")
 DESK_WORKSPACES = ("CRM", DESK_SIDEBAR)
-DESK_PAGES = (DASHBOARD_PAGE,)
+VISIT_MAP_PAGE = "reckon-crm-visit-map"
+DESK_PAGES = (DASHBOARD_PAGE, VISIT_MAP_PAGE)
