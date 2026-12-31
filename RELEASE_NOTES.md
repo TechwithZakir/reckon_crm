@@ -38,6 +38,8 @@ is not a published release. Preserve previous entries when adding new versions.
 
 #### Fixed
 
+- **Visits with a synced task could not be saved.** With "Sync tasks" on, check-in, check-out, cancel and Missed failed with
+  "Integration links are managed by the visit", because the task's number was compared with its text. No migration needed.
 - **Visits and customer locations were refused to everyone except Administrator on Frappe 16.** The app's permission check
   returned nothing for "no objection"; Frappe 16 reads that as a refusal (Frappe 15 did not). It now returns yes, and the
   role permissions decide as before: a salesperson opens only their own visits, a Sales Manager those of the Company. No

@@ -14,7 +14,7 @@ from frappe.utils import add_days, get_datetime, nowdate
 from reckon_crm.api import dashboard, visit_map, visits
 from reckon_crm.patches import crm_company_scope
 from reckon_crm.saas_constants import MODULE_KEY
-from reckon_crm.services import reminders
+from reckon_crm.services import reminders, visit_service
 
 COMPANIES = {"RCRM Check A": "RCA", "RCRM Check B": "RCB"}
 PEOPLE = {
@@ -222,6 +222,18 @@ class SiteChecks(unittest.TestCase):
         reminders.mark_missed_visits()
         self.assertEqual([frappe.db.get_value("CRM Field Visit", n, "status") for n in names], ["Planned", "Missed", "Planned"])
         self.assertEqual(frappe.db.get_value("Event", frappe.db.get_value("CRM Field Visit", names[1], "calendar_event"), "status"), "Cancelled")
+
+    def test_9_visits_with_a_synced_task(self):
+        frappe.db.set_single_value(reminders.SETTINGS, "sync_tasks", 1)
+        lead = self.lead()
+        done, missed = self.started(lead), visits.schedule({"reference_doctype": "CRM Lead", "reference_name": lead.name,
+            "visit_purpose": "Check", "planned_date": add_days(nowdate(), -1)})["data"]["name"]
+        visits.check_out(done, "Fine")
+        frappe.set_user("Administrator")
+        visit_service.mark_missed(missed)
+        for name, visit_status, task_status in ((done, "Completed", "Done"), (missed, "Missed", "Canceled")):
+            status, task = frappe.db.get_value("CRM Field Visit", name, ["status", "crm_task"])
+            self.assertEqual((status, frappe.db.get_value("CRM Task", task, "status")), (visit_status, task_status))
 
     def test_8_go_live_moment_is_kept(self):
         first = reminders.ensure_started()

@@ -73,6 +73,18 @@ class VisitPermissionTests(unittest.TestCase):
         self.frappe.get_roles.return_value = ["Sales Manager"]
         self.assertFalse(self.permissions.document_permission(self.visit("Completed"), ptype="write"))
 
+    def test_task_link_is_compared_as_text(self):
+        doc, before = self.visit(), self.visit()
+        doc.crm_task, before.crm_task = 1, "1"
+        doc.previous = before
+        try:
+            doc.validate()
+        except ValueError as error:
+            self.assertNotIn("Integration links", str(error))
+        doc.crm_task = 2
+        with self.assertRaisesRegex(ValueError, "Integration links"):
+            doc.validate()
+
     def test_calendar_link_cannot_be_injected_or_replaced(self):
         doc = self.visit()
         doc.new = True

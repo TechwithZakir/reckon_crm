@@ -26,7 +26,8 @@ class CRMFieldVisit(Document):
         if (self.is_new() and self.get("calendar_event")) or (previous and self.get("calendar_event") != previous.get("calendar_event")):
             frappe.throw("Calendar event links are managed by the visit.")
         for field in ("crm_task", "employee_checkin", "employee_checkout"):
-            if (self.is_new() and self.get(field)) or (previous and self.get(field) != previous.get(field)):
+            # As text: CRM Task names are numbers, and Frappe turns the stored "1" into 1 while checking links.
+            if (self.is_new() and self.get(field)) or (previous and str(self.get(field) or "") != str(previous.get(field) or "")):
                 frappe.throw("Integration links are managed by the visit.")
         for fieldname in ("attachment", "photo"):
             file_url = self.get(fieldname)
