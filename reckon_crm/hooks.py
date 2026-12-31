@@ -48,6 +48,18 @@ override_doctype_dashboards = {
 }
 
 # Registers Reckon CRM as a SaaS module, the same way Distribution and HRMS do.
+# Frappe CRM's own endpoints read every Company's rows; these add the Company limit (see api/upstream.py).
+override_whitelisted_methods = {
+    "crm.api.dashboard.get_dashboard": "reckon_crm.api.upstream.get_dashboard",
+    "crm.api.dashboard.get_chart": "reckon_crm.api.upstream.get_chart",
+    "crm.api.session.get_users": "reckon_crm.api.upstream.get_users",
+    "crm.api.session.get_user_info": "reckon_crm.api.upstream.get_user_info",
+    "crm.api.session.get_organizations": "reckon_crm.api.upstream.get_organizations",
+    "crm.api.doc.get_linked_docs_of_document": "reckon_crm.api.upstream.get_linked_docs_of_document",
+    "crm.api.doc.get_assigned_users": "reckon_crm.api.upstream.get_assigned_users",
+    "crm.api.assignment_rule.get_assignment_rules_list": "reckon_crm.api.upstream.get_assignment_rules_list",
+}
+
 reckon_saas_modules = [
     "reckon_crm.saas_module.get_module_definition",
 ]
